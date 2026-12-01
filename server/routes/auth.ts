@@ -7,6 +7,10 @@ import { sendEmail } from '../utils/email.ts';
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'nexus-super-secret-key-2026';
 
+const normalizeEmail = (email: string) => String(email || '').trim().toLowerCase();
+const normalizeOtp = (otp: unknown) => String(otp || '').replace(/\s/g, '');
+const createOtp = () => Math.floor(100000 + Math.random() * 900000).toString();
+
 export const authenticateToken = (req: any, res: any, next: any) => {
   const token = req.cookies.token;
   
@@ -25,20 +29,21 @@ export const authenticateToken = (req: any, res: any, next: any) => {
 
 // Register
 router.post('/register', async (req, res) => {
-  const { fullName, email, phone, country, password } = req.body;
+  const { fullName, phone, country, password } = req.body;
+  const email = normalizeEmail(req.body.email);
 
   if (!fullName || !email || !password) {
     return res.status(400).json({ error: 'Missing required fields' });
   }
 
   try {
-    const existingUser = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    const existingUser = db.prepare('SELECT * FROM users WHERE lower(email) = ?').get(email);
     if (existingUser) {
       return res.status(400).json({ error: 'Email already in use' });
     }
 
     const passwordHash = bcrypt.hashSync(password, 10);
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = createOtp();
     
     const stmt = db.prepare(`
       INSERT INTO users (fullName, email, phone, country, passwordHash, isVerified, otp)
@@ -54,8 +59,12 @@ router.post('/register', async (req, res) => {
       <h1 style="font-size: 32px; letter-spacing: 5px; color: #F2A900;">${otp}</h1>
       <p>This OTP is valid for a short period. Do not share it with anyone.</p>
     `;
-    sendEmail(email, 'Verify Your Nexus Edge Account', emailHtml).catch(console.error);
-    
+    const delivered = await sendEmail(email, 'Verify Your Nexus Edge Account', emailHtml);
+    if (!delivered) {
+      db.prepare('DELETE FROM users WHERE id = ?').run(info.lastInsertRowid);
+      return res.status(502).json({ error: 'The verification code could not be delivered to that mailbox.' });
+    }
+
     res.status(201).json({ 
       message: 'OTP sent to email',
       email,
@@ -69,20 +78,21 @@ router.post('/register', async (req, res) => {
 
 // Verify OTP
 router.post('/verify-otp', (req, res) => {
-  const { email, otp } = req.body;
+  const email = normalizeEmail(req.body.email);
+  const otp = normalizeOtp(req.body.otp);
 
   if (!email || !otp) {
     return res.status(400).json({ error: 'Missing email or OTP' });
   }
 
   try {
-    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as any;
+    const user = db.prepare('SELECT * FROM users WHERE lower(email) = ?').get(email) as any;
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    if (user.otp !== otp) {
+    if (normalizeOtp(user.otp) !== otp) {
       return res.status(400).json({ error: 'Invalid OTP' });
     }
 
@@ -110,14 +120,15 @@ router.post('/verify-otp', (req, res) => {
 
 // Login
 router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
+  const email = normalizeEmail(req.body.email);
+  const { password } = req.body;
 
   if (!email || !password) {
     return res.status(400).json({ error: 'Missing email or password' });
   }
 
   try {
-    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as any;
+    const user = db.prepare('SELECT * FROM users WHERE lower(email) = ?').get(email) as any;
     
     if (!user || !bcrypt.compareSync(password, user.passwordHash)) {
       return res.status(401).json({ error: 'Invalid email or password' });
@@ -128,16 +139,17 @@ router.post('/login', async (req, res) => {
     }
 
     if (user.isVerified === 0) {
-      // Generate new OTP and send
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      db.prepare('UPDATE users SET otp = ? WHERE id = ?').run(otp, user.id);
-      
+      const otp = createOtp();
       const emailHtml = `
         <h2>Verify your account</h2>
         <p>Please use the following One-Time Password (OTP) to verify your account:</p>
         <h1 style="font-size: 32px; letter-spacing: 5px; color: #F2A900;">${otp}</h1>
       `;
-      sendEmail(email, 'Verify Your Nexus Edge Account', emailHtml).catch(console.error);
+      const delivered = await sendEmail(user.email, 'Verify Your Nexus Edge Account', emailHtml);
+      if (!delivered) {
+        return res.status(502).json({ error: 'The verification code could not be delivered to that mailbox.' });
+      }
+      db.prepare('UPDATE users SET otp = ? WHERE id = ?').run(otp, user.id);
 
       return res.status(403).json({ error: 'Account not verified', requireOtp: true, email });
     }

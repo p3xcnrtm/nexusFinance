@@ -1,3 +1,4 @@
+import './server/load-env.ts';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import cookieParser from 'cookie-parser';

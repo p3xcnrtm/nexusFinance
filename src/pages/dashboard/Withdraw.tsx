@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, AlertCircle, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Alert, PageHeader, money } from '../../components/ui';
 
 export default function Withdraw() {
   const [amount, setAmount] = useState('');
@@ -76,25 +77,11 @@ export default function Withdraw() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
-      <div className="text-center mb-12">
-        <h1 className="text-3xl font-bold text-white mb-2">Withdraw Funds</h1>
-        <p className="text-blue-200">Request a withdrawal to your external wallet.</p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader title="Withdraw" description="Requests are reviewed before funds leave the account. The address cannot be corrected after approval." />
 
-      {error && (
-        <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center gap-3 text-red-400">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <p>{error}</p>
-        </div>
-      )}
-
-      {success && (
-        <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-lg flex items-center gap-3 text-emerald-400">
-          <CheckCircle className="w-5 h-5 shrink-0" />
-          <p>{success}</p>
-        </div>
-      )}
+      {error && <Alert tone="error"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</Alert>}
+      {success && <Alert tone="success"><CheckCircle className="mt-0.5 h-4 w-4 shrink-0" />{success}</Alert>}
 
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
@@ -105,7 +92,7 @@ export default function Withdraw() {
           <h3 className="text-xl font-bold text-white">Withdrawal Details</h3>
           <div className="text-right">
             <p className="text-xs text-slate-400 uppercase tracking-wider">Available Balance</p>
-            <p className="text-nexus-gold font-bold text-lg">${balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+            <p className="num text-lg text-nexus-gold">${money(balance)}</p>
           </div>
         </div>
 
@@ -158,7 +145,7 @@ export default function Withdraw() {
         <button 
           onClick={handleWithdraw}
           disabled={isLoading}
-          className="w-full py-4 bg-nexus-gold text-nexus-dark font-bold rounded-lg hover:bg-white transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="btn btn-primary w-full"
         >
           {isLoading ? 'Processing...' : 'Request Withdrawal'} <ArrowUpRight className="w-4 h-4" />
         </button>

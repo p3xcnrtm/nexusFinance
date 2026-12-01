@@ -22,5 +22,13 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
-  }
+  },
+  "include": [
+    "src",
+    "server",
+    "server.ts",
+    "vite.config.ts",
+    "check_schema.ts",
+    "check_users.ts"
+  ]
 }

@@ -1,32 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Users, 
-  ArrowUpRight, 
-  ArrowDownLeft, 
-  ShieldCheck, 
-  Activity,
-  DollarSign,
-  AlertCircle
-} from 'lucide-react';
-import { motion } from 'motion/react';
+import { ArrowUpRight, ArrowDownLeft, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-
-const StatCard = ({ title, value, icon: Icon, color, subtext }: any) => (
-  <motion.div 
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-6 rounded-xl relative overflow-hidden group hover:border-red-500/20 transition-all"
-  >
-    <div className={`absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity ${color}`}>
-      <Icon className="w-16 h-16" />
-    </div>
-    <div className="relative z-10">
-      <p className="text-slate-400 text-sm uppercase tracking-wider mb-1">{title}</p>
-      <h3 className="text-3xl font-bold text-white mb-2">{value}</h3>
-      <p className="text-xs text-slate-500">{subtext}</p>
-    </div>
-  </motion.div>
-);
+import { Metric, PageHeader, money } from '../../components/ui';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
@@ -87,61 +62,22 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-8">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-white mb-2">System Overview</h1>
-          <p className="text-slate-400">Real-time platform statistics and pending actions.</p>
-        </div>
-        <div className="flex gap-3">
-          <button className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2 shadow-lg shadow-red-900/20">
-            <AlertCircle className="w-4 h-4" /> System Alert
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Operations"
+        description="Counts and volumes from live accounts, transactions, and verification records."
+      />
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard 
-          title="Total Users" 
-          value={stats.totalUsers.toString()} 
-          subtext="Registered accounts" 
-          icon={Users} 
-          color="text-blue-400" 
-        />
-        <StatCard 
-          title="Total Deposits" 
-          value={`$${stats.totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} 
-          subtext="Approved volume" 
-          icon={DollarSign} 
-          color="text-emerald-400" 
-        />
-        <StatCard 
-          title="Pending Withdrawals" 
-          value={stats.pendingWithdrawals.toString()} 
-          subtext="Requires approval" 
-          icon={ArrowUpRight} 
-          color="text-yellow-400" 
-        />
-        <StatCard 
-          title="Pending KYC" 
-          value={stats.pendingKyc.toString()} 
-          subtext="Requires verification" 
-          icon={ShieldCheck} 
-          color="text-purple-400" 
-        />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Metric label="Clients" value={stats.totalUsers.toString()} hint="Registered accounts" />
+        <Metric label="Approved deposits" value={`$${money(stats.totalDeposits)}`} hint="Completed volume" />
+        <Metric label="Pending withdrawals" value={stats.pendingWithdrawals.toString()} hint="Waiting for review" />
+        <Metric label="Pending verification" value={stats.pendingKyc.toString()} hint={`${stats.pendingDeposits} deposits also waiting`} />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-8">
         {/* Recent Activity */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-6 rounded-xl"
-        >
-          <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-            <Activity className="w-5 h-5 text-red-500" /> Recent System Activity
-          </h3>
+        <div className="panel p-5">
+          <h2 className="mb-4 text-lg">Recent activity</h2>
           <div className="space-y-4">
             {recentActivity.length > 0 ? recentActivity.map((item, i) => (
               <div key={i} className="flex items-start gap-4 p-3 hover:bg-white/5 rounded-lg transition-colors border-b border-white/5 last:border-0">
@@ -160,16 +96,10 @@ export default function AdminDashboard() {
               <p className="text-slate-400 text-sm">No recent activity.</p>
             )}
           </div>
-        </motion.div>
+        </div>
 
-        {/* Quick Actions */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-6 rounded-xl"
-        >
-          <h3 className="text-xl font-bold text-white mb-6">Pending Approvals</h3>
+        <div className="panel p-5">
+          <h2 className="mb-4 text-lg">Needs review</h2>
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/5">
               <div className="flex items-center gap-3">
@@ -181,7 +111,7 @@ export default function AdminDashboard() {
                   <p className="text-xs text-slate-400">{stats.pendingWithdrawals} pending requests</p>
                 </div>
               </div>
-              <Link to="/admin/withdrawals" className="px-3 py-1 bg-blue-500/20 text-blue-400 text-xs font-bold rounded hover:bg-blue-500/30">Review</Link>
+              <Link to="/admin/withdrawals" className="btn btn-secondary px-3 py-1.5 text-xs">Review</Link>
             </div>
 
             <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/5">
@@ -194,7 +124,7 @@ export default function AdminDashboard() {
                   <p className="text-xs text-slate-400">{stats.pendingDeposits} pending requests</p>
                 </div>
               </div>
-              <Link to="/admin/deposits" className="px-3 py-1 bg-blue-500/20 text-blue-400 text-xs font-bold rounded hover:bg-blue-500/30">Review</Link>
+              <Link to="/admin/deposits" className="btn btn-secondary px-3 py-1.5 text-xs">Review</Link>
             </div>
 
             <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/5">
@@ -207,10 +137,10 @@ export default function AdminDashboard() {
                   <p className="text-xs text-slate-400">{stats.pendingKyc} pending requests</p>
                 </div>
               </div>
-              <Link to="/admin/kyc" className="px-3 py-1 bg-blue-500/20 text-blue-400 text-xs font-bold rounded hover:bg-blue-500/30">Review</Link>
+              <Link to="/admin/kyc" className="btn btn-secondary px-3 py-1.5 text-xs">Review</Link>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

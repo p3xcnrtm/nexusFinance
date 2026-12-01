@@ -54,17 +54,12 @@ router.get('/transactions', authenticateToken, (req: any, res) => {
 router.get('/portfolio', authenticateToken, (req: any, res) => {
   try {
     const userId = req.user.id;
-    const activeInvestments = db.prepare("SELECT * FROM investments WHERE userId = ? AND status = 'Active'").all(userId);
+    const activeInvestments = db.prepare("SELECT * FROM investments WHERE userId = ? AND status = 'Active'").all(userId) as any[];
     const totalInvested = activeInvestments.reduce((sum: number, inv: any) => sum + inv.amount, 0);
-    
-    // For asset allocation, we can just return a mock distribution based on total invested for now,
-    // or if the user has specific assets, we can return those.
-    const assetAllocation = [
-      { name: 'Bitcoin', value: totalInvested * 0.45 },
-      { name: 'Ethereum', value: totalInvested * 0.30 },
-      { name: 'USDT', value: totalInvested * 0.15 },
-      { name: 'Solana', value: totalInvested * 0.10 },
-    ];
+    const assetAllocation = activeInvestments.map((inv) => ({
+      name: inv.planName,
+      value: inv.amount,
+    }));
 
     res.json({
       totalValue: totalInvested,

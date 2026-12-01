@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { CheckCircle, ArrowRight, ShieldCheck, TrendingUp, Wallet, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { PageHeader } from '../../components/ui';
 
 const PlanCard = ({ title, roi, duration, minInvest, features, recommended, onInvest }: any) => (
   <motion.div 
-    whileHover={{ y: -10 }}
+    whileHover={{ y: -2 }}
     className={`relative p-8 rounded-2xl border ${recommended ? 'bg-nexus-navy border-nexus-gold shadow-2xl shadow-nexus-gold/10' : 'bg-nexus-navy/50 border-white/5'} transition-all flex flex-col`}
   >
     {recommended && (
@@ -108,13 +109,11 @@ export default function Plans() {
   };
 
   return (
-    <div className="space-y-12">
-      <div className="text-center max-w-3xl mx-auto">
-        <h1 className="text-4xl font-bold text-white mb-4">Investment Plans</h1>
-        <p className="text-blue-200 text-lg">
-          Choose a strategy that aligns with your financial goals. Our expert-managed portfolios offer diversified exposure to high-growth digital assets.
-        </p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        title="Plans"
+        description="These are the plans currently offered. The stated ROI and term are what the investment request sends to your account."
+      />
 
       {selectedPlan && (
         <motion.div 

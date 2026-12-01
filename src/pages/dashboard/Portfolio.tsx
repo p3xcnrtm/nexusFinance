@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { motion } from 'motion/react';
-import { TrendingUp, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { formatChange, formatQuote, useLivePrices } from '../../lib/prices';
 
-const COLORS = ['#F7931A', '#627EEA', '#26A17B', '#00FFA3'];
+const COLORS = ['#B08A3E', '#7A5A1E', '#E7D3A1', '#8C6230'];
 
 export default function Portfolio() {
   const [portfolioData, setPortfolioData] = useState<any>(null);
-  const [liveAssets, setLiveAssets] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { quotes, bySymbol } = useLivePrices();
 
   useEffect(() => {
     fetchPortfolio();
@@ -18,11 +19,7 @@ export default function Portfolio() {
   const fetchPortfolio = async () => {
     try {
       const res = await fetch('/api/user/portfolio');
-      if (res.ok) {
-        const data = await res.json();
-        setPortfolioData(data);
-        await fetchLivePrices(data.assetAllocation);
-      }
+      if (res.ok) setPortfolioData(await res.json());
     } catch (error) {
       console.error('Failed to fetch portfolio', error);
     } finally {
@@ -30,54 +27,24 @@ export default function Portfolio() {
     }
   };
 
-  const fetchLivePrices = async (allocation: any[]) => {
-    try {
-      const symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'];
-      const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${JSON.stringify(symbols)}`);
-      const data = await res.json();
-      
-      const priceMap: Record<string, { price: number, change: number }> = {
-        USDT: { price: 1, change: 0 }
-      };
-
-      data.forEach((ticker: any) => {
-        const symbol = ticker.symbol.replace('USDT', '');
-        priceMap[symbol] = {
-          price: parseFloat(ticker.lastPrice),
-          change: parseFloat(ticker.priceChangePercent)
-        };
-      });
-
-      const updatedAssets = [
-        { name: 'Bitcoin', symbol: 'BTC' },
-        { name: 'Ethereum', symbol: 'ETH' },
-        { name: 'Tether', symbol: 'USDT' },
-        { name: 'Solana', symbol: 'SOL' }
-      ].map(asset => {
-        const alloc = allocation.find((a: any) => a.name === asset.name)?.value || 0;
-        const liveData = priceMap[asset.symbol] || { price: 1, change: 0 };
-        const balance = alloc / liveData.price;
-        
-        return {
-          ...asset,
-          balance: balance.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
-          value: `$${alloc.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-          change: `${liveData.change > 0 ? '+' : ''}${liveData.change.toFixed(2)}%`
-        };
-      });
-
-      setLiveAssets(updatedAssets);
-    } catch (error) {
-      console.error('Failed to fetch live prices', error);
-      // Fallback
-      setLiveAssets([
-        { name: 'Bitcoin', symbol: 'BTC', balance: '0.0000', value: '$0.00', change: '0.00%' },
-        { name: 'Ethereum', symbol: 'ETH', balance: '0.0000', value: '$0.00', change: '0.00%' },
-        { name: 'Tether', symbol: 'USDT', balance: '0.0000', value: '$0.00', change: '0.00%' },
-        { name: 'Solana', symbol: 'SOL', balance: '0.0000', value: '$0.00', change: '0.00%' },
-      ]);
-    }
+  const symbolFor = (name: string) => {
+    const known: Record<string, string> = { Bitcoin: 'BTC', Ethereum: 'ETH', Tether: 'USDT', Solana: 'SOL' };
+    return known[name] || name.slice(0, 4).toUpperCase();
   };
+
+  const liveAssets = (portfolioData?.assetAllocation || []).map((item: any) => {
+    const symbol = symbolFor(item.name);
+    const liveData = symbol === 'USDT' ? { price: 1, change: 0 } : bySymbol[symbol];
+    const value = Number(item.value) || 0;
+    const balance = liveData ? value / liveData.price : null;
+    return {
+      name: item.name,
+      symbol,
+      balance: balance === null ? '—' : balance.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
+      value: `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      change: liveData ? formatChange(liveData.change) : '—',
+    };
+  });
 
   if (isLoading) {
     return <div className="text-white text-center py-12">Loading portfolio...</div>;
@@ -88,6 +55,22 @@ export default function Portfolio() {
   return (
     <div className="space-y-8">
       <h1 className="text-3xl font-bold text-white mb-6">My Investments</h1>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {(quotes.length ? quotes : [
+          { symbol: 'BTC', name: 'Bitcoin', price: 0, change: 0 },
+          { symbol: 'ETH', name: 'Ethereum', price: 0, change: 0 },
+          { symbol: 'SOL', name: 'Solana', price: 0, change: 0 },
+        ]).map((quote) => (
+          <div key={quote.symbol} className="bg-[#fffaf2] border border-[#e3d3b4] rounded-xl p-4">
+            <p className="text-xs uppercase tracking-wider text-[#7a6a52]">{quote.name}</p>
+            <p className="mt-1 text-2xl font-bold text-[#2c2416]">{quote.price ? `$${formatQuote(quote.price)}` : '—'}</p>
+            <p className={`text-sm ${quote.change > 0 ? 'text-emerald-400' : quote.change < 0 ? 'text-red-400' : 'text-[#7a6a52]'}`}>
+              {quote.price ? formatChange(quote.change) : 'Live price loading'}
+            </p>
+          </div>
+        ))}
+      </div>
 
       <div className="grid md:grid-cols-2 gap-8">
         {/* Portfolio Distribution */}
@@ -116,8 +99,8 @@ export default function Portfolio() {
                     ))}
                   </Pie>
                   <Tooltip 
-                    contentStyle={{ backgroundColor: '#0A1124', borderColor: '#ffffff20', borderRadius: '8px' }}
-                    itemStyle={{ color: '#fff' }}
+                    contentStyle={{ backgroundColor: '#fffaf2', borderColor: '#e3d3b4', borderRadius: '8px' }}
+                    itemStyle={{ color: '#2c2416' }}
                     formatter={(value: number) => `$${value.toLocaleString()}`}
                   />
                   <Legend />
@@ -140,11 +123,7 @@ export default function Portfolio() {
           <div className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-6 rounded-xl">
             <h3 className="text-xl font-bold text-white mb-4">Total Value</h3>
             <p className="text-4xl font-bold text-white mb-2">${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-            {totalValue > 0 && (
-              <p className="text-emerald-400 flex items-center gap-1 text-sm">
-                <TrendingUp className="w-4 h-4" /> Active Growth
-              </p>
-            )}
+            <p className="text-sm text-slate-400">Sum of capital currently allocated to active plans.</p>
           </div>
 
           <div className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-6 rounded-xl">
@@ -200,6 +179,11 @@ export default function Portfolio() {
               </tr>
             </thead>
             <tbody className="text-sm">
+              {liveAssets.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-slate-400">No active investments yet.</td>
+                </tr>
+              )}
               {liveAssets.map((asset, i) => (
                 <tr key={i} className="border-b border-white/5 hover:bg-white/5 transition-colors">
                   <td className="py-4 flex items-center gap-3">

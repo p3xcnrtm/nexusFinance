@@ -124,8 +124,8 @@ export default function Support() {
     <div className="space-y-8 h-[calc(100vh-8rem)] flex flex-col">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-white mb-2">Support Center</h1>
-          <p className="text-blue-200">Find answers or contact our dedicated support team.</p>
+          <h1 className="text-2xl text-white sm:text-3xl">Support</h1>
+          <p className="mt-1 text-sm text-slate-400">Read common answers or open a ticket on your account.</p>
         </div>
         <div className="flex bg-nexus-navy border border-white/10 rounded-lg p-1">
           <button 

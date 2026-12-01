@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Upload, CheckCircle, ShieldCheck, AlertCircle, FileText, User } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CheckCircle, ShieldCheck, FileText, User } from 'lucide-react';
 
 export default function KYC() {
   const [step, setStep] = useState(1);
@@ -22,10 +23,10 @@ export default function KYC() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
-      <div className="text-center mb-12">
-        <h1 className="text-3xl font-bold text-white mb-2">Account Verification</h1>
-        <p className="text-blue-200">Complete KYC to unlock full account features and higher limits.</p>
+    <div className="mx-auto max-w-3xl space-y-8">
+      <div>
+        <h1 className="text-2xl text-white sm:text-3xl">Verification</h1>
+        <p className="mt-1 text-sm text-slate-400">This form collects identity documents on this device. Submission here does not yet send them to review.</p>
       </div>
 
       {/* Progress Steps */}
@@ -125,13 +126,11 @@ export default function KYC() {
             <div className="w-20 h-20 bg-emerald-500/20 rounded-full flex items-center justify-center text-emerald-400 mx-auto mb-6">
               <ShieldCheck className="w-10 h-10" />
             </div>
-            <h3 className="text-2xl font-bold text-white mb-4">Verification Submitted</h3>
+            <h3 className="text-2xl font-bold text-white mb-4">Documents selected</h3>
             <p className="text-blue-200 max-w-md mx-auto mb-8">
-              Your documents have been securely received and are under review. This process typically takes 24-48 hours. You will be notified via email once approved.
+              The files stay in this browser session. There is no verification upload on the account yet, so nothing has been sent for review.
             </p>
-            <button onClick={() => setStep(1)} className="px-8 py-3 bg-white/10 text-white font-bold rounded-lg hover:bg-white/20 transition-colors">
-              Return to Dashboard
-            </button>
+            <Link to="/dashboard" className="btn btn-secondary">Return to overview</Link>
           </div>
         )}
       </motion.div>

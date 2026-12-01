@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Copy, CheckCircle, Upload, AlertCircle, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { PageHeader } from '../../components/ui';
+import { formatQuote, useLivePrices } from '../../lib/prices';
 
 export default function Deposit() {
   const [selectedMethod, setSelectedMethod] = useState('crypto');
@@ -21,19 +23,12 @@ export default function Deposit() {
   };
 
   const [paymentDetails, setPaymentDetails] = useState<any>(null);
+  const { bySymbol } = useLivePrices();
 
-  const getCryptoPrice = async (asset: string) => {
+  const getCryptoPrice = (asset: string) => {
     if (asset === 'USDT') return 1;
-    try {
-      const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${asset}USDT`);
-      const data = await res.json();
-      return parseFloat(data.price);
-    } catch (error) {
-      console.error('Failed to fetch price', error);
-      // Fallback prices if API fails
-      const fallbacks: Record<string, number> = { BTC: 65000, ETH: 3500, SOL: 150 };
-      return fallbacks[asset] || 1;
-    }
+    const price = bySymbol[asset]?.price;
+    return price && price > 0 ? price : null;
   };
 
   const handleCopy = (text: string) => {
@@ -57,7 +52,10 @@ export default function Deposit() {
       let asset = selectedMethod === 'bank' ? 'USD' : selectedAsset;
 
       if (selectedMethod === 'crypto') {
-        const price = await getCryptoPrice(selectedAsset);
+        const price = getCryptoPrice(selectedAsset);
+        if (!price) {
+          throw new Error('The live price could not be loaded, so the crypto amount was not calculated.');
+        }
         cryptoAmount = (Number(amount) / price).toFixed(8);
       }
 
@@ -105,11 +103,8 @@ export default function Deposit() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      <div className="text-center mb-12">
-        <h1 className="text-3xl font-bold text-white mb-2">Deposit Funds</h1>
-        <p className="text-blue-200">Securely add funds to your investment account.</p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader title="Deposit" description="Choose a method, enter an amount, and generate payment instructions. The request stays pending until it is confirmed." />
 
       {error && (
         <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center gap-3 text-red-400">
@@ -182,6 +177,13 @@ export default function Deposit() {
                   className="w-full bg-nexus-dark border border-white/10 rounded-lg p-3 text-white focus:border-nexus-gold outline-none transition-colors"
                   placeholder="Enter amount"
                 />
+                {selectedAsset !== 'USDT' && (
+                  <p className="mt-2 text-sm text-[#3d3326]">
+                    {bySymbol[selectedAsset]
+                      ? `1 ${selectedAsset} = $${formatQuote(bySymbol[selectedAsset].price)}${amount && Number(amount) > 0 ? ` · ${ (Number(amount) / bySymbol[selectedAsset].price).toFixed(8) } ${selectedAsset}` : ''}`
+                      : 'Waiting for the live price…'}
+                  </p>
+                )}
               </div>
 
               <div className="p-4 bg-nexus-blue/10 border border-nexus-blue/20 rounded-lg flex items-start gap-3">

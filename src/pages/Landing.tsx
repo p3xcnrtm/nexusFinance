@@ -18,6 +18,7 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { formatChange, formatQuote, useLivePrices } from '../lib/prices';
 
 // --- Components ---
 
@@ -49,9 +50,7 @@ const Navbar = () => {
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2 group">
-          <div className="w-10 h-10 bg-gradient-to-br from-nexus-gold to-nexus-gold-dark rounded-lg flex items-center justify-center text-nexus-dark font-bold text-xl">
-            N
-          </div>
+          <img src="/logo.svg" alt="" className="h-10 w-10" />
           <span className="text-2xl font-display font-bold tracking-tight text-white group-hover:text-nexus-gold transition-colors">
             Nexus<span className="text-nexus-gold">Edge</span>
           </span>
@@ -121,15 +120,18 @@ const Navbar = () => {
 };
 
 const CryptoTicker = () => {
-  const tickers = [
-    { symbol: 'BTC', price: '98,432.10', change: '+2.4%' },
-    { symbol: 'ETH', price: '3,842.50', change: '+1.8%' },
-    { symbol: 'SOL', price: '145.20', change: '+4.2%' },
-    { symbol: 'XRP', price: '1.12', change: '-0.5%' },
-    { symbol: 'BNB', price: '612.40', change: '+0.9%' },
-    { symbol: 'ADA', price: '0.78', change: '+1.2%' },
-    { symbol: 'DOT', price: '9.45', change: '+3.1%' },
-  ];
+  const { quotes } = useLivePrices();
+  const tickers = quotes.length
+    ? quotes.map((quote) => ({
+        symbol: quote.symbol,
+        price: formatQuote(quote.price),
+        change: formatChange(quote.change),
+      }))
+    : [
+        { symbol: 'BTC', price: '—', change: '' },
+        { symbol: 'ETH', price: '—', change: '' },
+        { symbol: 'SOL', price: '—', change: '' },
+      ];
 
   return (
     <div className="bg-nexus-navy border-b border-white/5 py-2 overflow-hidden flex items-center relative z-40">
@@ -153,9 +155,7 @@ const Hero = () => {
     <section className="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
       {/* Background Elements */}
       <div className="absolute inset-0 bg-nexus-dark">
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1639322537228-f710d846310a?auto=format&fit=crop&q=80&w=2000')] bg-cover bg-center opacity-10 mix-blend-overlay"></div>
-        <div className="absolute inset-0 bg-gradient-to-b from-nexus-dark via-transparent to-nexus-dark"></div>
-        <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-nexus-dark to-transparent"></div>
+        <div className="absolute inset-x-0 top-0 h-px bg-nexus-line"></div>
       </div>
 
       <div className="max-w-7xl mx-auto px-6 relative z-10 grid md:grid-cols-2 gap-12 items-center">
@@ -433,18 +433,18 @@ const Testimonials = () => {
 
         <div className="grid md:grid-cols-3 gap-8">
           {testimonials.map((item, index) => (
-            <div key={index} className="bg-nexus-dark p-8 rounded-xl border border-white/5 relative">
-              <div className="text-nexus-gold text-6xl font-serif absolute top-4 left-4 opacity-20">"</div>
-              <p className="text-blue-100 italic mb-8 relative z-10 leading-relaxed">
+            <div key={index} className="bg-[#fffaf2] p-8 rounded-xl border border-[#e3d3b4] relative">
+              <div className="text-[#b08a3e] text-6xl font-serif absolute top-4 left-4 opacity-30">"</div>
+              <p className="text-[#2c2416] italic mb-8 relative z-10 leading-relaxed">
                 {item.quote}
               </p>
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-700 to-blue-900 rounded-full flex items-center justify-center font-bold text-white">
+                <div className="w-10 h-10 bg-[#7a5a1e] rounded-full flex items-center justify-center font-bold text-[#f6f0e4]">
                   {item.author[0]}
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-sm">{item.author}</h4>
-                  <p className="text-xs text-nexus-gold">{item.location}</p>
+                  <h4 className="font-bold text-[#2c2416] text-sm">{item.author}</h4>
+                  <p className="text-xs text-[#7a5a1e]">{item.role} · {item.location}</p>
                 </div>
               </div>
             </div>
@@ -620,7 +620,7 @@ const Footer = () => {
         <div className="grid md:grid-cols-4 gap-12 mb-16">
           <div className="col-span-1 md:col-span-1">
             <a href="#" className="flex items-center gap-2 mb-6">
-              <div className="w-8 h-8 bg-nexus-gold rounded-md flex items-center justify-center text-nexus-dark font-bold">N</div>
+              <img src="/logo.svg" alt="" className="h-8 w-8" />
               <span className="text-xl font-display font-bold text-white">Nexus<span className="text-nexus-gold">Edge</span></span>
             </a>
             <p className="text-blue-300 text-sm leading-relaxed">

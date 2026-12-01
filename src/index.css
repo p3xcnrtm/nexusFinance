@@ -1,39 +1,299 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:wght@500;600&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", sans-serif;
-  --font-serif: "Playfair Display", serif;
-  
-  --color-nexus-dark: #001233;
-  --color-nexus-navy: #002855;
-  --color-nexus-gold: #FFEA00;
-  --color-nexus-gold-light: #FFFF66;
-  --color-nexus-gold-dark: #FFC300;
-  --color-nexus-blue: #0052FF;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Serif", Georgia, serif;
+  --font-serif: "IBM Plex Serif", Georgia, serif;
+
+  --color-nexus-dark: #f6f0e4;
+  --color-nexus-navy: #fffaf2;
+  --color-nexus-ink: #2c2416;
+  --color-nexus-gold: #b08a3e;
+  --color-nexus-gold-light: #e7d3a1;
+  --color-nexus-gold-dark: #7a5a1e;
+  --color-nexus-blue: #8c6230;
+  --color-nexus-line: #e3d3b4;
+  --color-nexus-muted: #7a6a52;
+  --color-nexus-success: #2f6b45;
+  --color-nexus-warning: #8a6420;
+  --color-nexus-danger: #9a4036;
 }
 
 @layer base {
+  html {
+    color-scheme: light;
+  }
+
   body {
-    @apply bg-nexus-dark text-blue-50 font-sans antialiased selection:bg-nexus-gold selection:text-nexus-dark;
+    @apply bg-nexus-dark font-sans antialiased;
+    color: #2c2416;
+    font-feature-settings: "ss01" on;
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display tracking-tight text-white;
+    @apply font-display tracking-tight;
+    color: #2c2416;
   }
+
+  ::selection {
+    background: #e7d3a1;
+    color: #2c2416;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid #b08a3e;
+  outline-offset: 2px;
+}
+
+/* Existing screens were written for a dark UI. These keep that markup readable on cream. */
+.text-white,
+.text-slate-50,
+.text-slate-100,
+.text-slate-200,
+.text-blue-50,
+.hover\:text-white:hover,
+.group-hover\:text-white:hover {
+  color: #2c2416;
+}
+
+.text-slate-300,
+.text-slate-400,
+.text-blue-100,
+.text-blue-200,
+.text-blue-300,
+.hover\:text-slate-300:hover {
+  color: #3d3326;
+}
+
+.text-slate-500,
+.text-slate-600,
+.placeholder\:text-slate-600::placeholder {
+  color: #8a7860;
+}
+
+.text-nexus-dark {
+  color: #2c2416;
+}
+
+.text-nexus-gold,
+.hover\:text-nexus-gold:hover,
+.group-hover\:text-nexus-gold:hover {
+  color: #7a5a1e;
+}
+
+.text-emerald-400,
+.text-emerald-500 {
+  color: #2f6b45;
+}
+
+.text-red-400,
+.text-red-500,
+.text-rose-400 {
+  color: #9a4036;
+}
+
+.text-yellow-200,
+.text-yellow-400,
+.text-yellow-500 {
+  color: #7a5a1e;
+}
+
+.border-white\/5,
+.border-white\/10,
+.border-white\/20,
+.divide-white\/5 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e3d3b4;
+}
+
+.bg-white\/5,
+.bg-white\/10,
+.hover\:bg-white\/5:hover,
+.hover\:bg-white\/10:hover {
+  background-color: rgba(176, 138, 62, 0.1);
+}
+
+.bg-black\/50,
+.bg-black\/60,
+.bg-black\/80 {
+  background-color: rgba(44, 36, 22, 0.46);
+}
+
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
 }
 
 .glass-panel {
-  @apply bg-white/5 backdrop-blur-md border border-white/10;
+  background: #fffaf2;
+  border: 1px solid #e3d3b4;
+  border-radius: 8px;
+  backdrop-filter: none;
 }
 
 .gold-gradient-text {
-  @apply bg-clip-text text-transparent bg-gradient-to-r from-nexus-gold via-nexus-gold-light to-nexus-gold;
+  color: #7a5a1e;
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 
 .gold-gradient-bg {
-  @apply bg-gradient-to-r from-nexus-gold-dark via-nexus-gold to-nexus-gold-dark;
+  background: #b08a3e;
+}
+
+.panel {
+  background: #fffaf2;
+  border: 1px solid #e3d3b4;
+  border-radius: 8px;
+}
+
+.field {
+  width: 100%;
+  background: #fffaf2;
+  border: 1px solid #e3d3b4;
+  border-radius: 6px;
+  color: #2c2416;
+  padding: 0.7rem 0.85rem;
+  font-size: 0.925rem;
+  transition: border-color 120ms ease;
+}
+
+.field:focus {
+  border-color: #b08a3e;
+  outline: none;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a6a52;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 6px;
+  padding: 0.7rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: #b08a3e;
+  color: #fffaf2;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #7a5a1e;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: #2c2416;
+  border: 1px solid #d7c39a;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: #b08a3e;
+  color: #7a5a1e;
+}
+
+.btn-danger {
+  background: transparent;
+  color: #9a4036;
+  border: 1px solid rgba(154, 64, 54, 0.4);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(154, 64, 54, 0.08);
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  border-radius: 6px;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.875rem;
+}
+
+.alert-error {
+  background: #f8ebe7;
+  color: #9a4036;
+  border: 1px solid #e4c2bb;
+}
+
+.alert-success {
+  background: #e8f3ec;
+  color: #2f6b45;
+  border: 1px solid #b7d7c4;
+}
+
+.alert-warning {
+  background: #f8f1df;
+  color: #7a5a1e;
+  border: 1px solid #e4d3a4;
+}
+
+.alert-info {
+  background: #f8f1df;
+  color: #6e5e48;
+  border: 1px solid #e4d3a4;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.badge-success { background: #e8f3ec; color: #2f6b45; }
+.badge-warning { background: #f8f1df; color: #7a5a1e; }
+.badge-danger { background: #f8ebe7; color: #9a4036; }
+.badge-neutral { background: #f3ead8; color: #6e5e48; }
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.data-table th {
+  padding: 0.75rem 1rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a6a52;
+  border-bottom: 1px solid #e3d3b4;
+}
+
+.data-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #efe4cf;
+  vertical-align: middle;
+}
+
+.data-table tbody tr:hover {
+  background: rgba(176, 138, 62, 0.08);
 }
 
 @keyframes marquee {
@@ -42,5 +302,14 @@
 }
 
 .animate-marquee {
-  animation: marquee 30s linear infinite;
+  animation: marquee 40s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Search, Filter, MoreVertical, Ban, Edit, DollarSign, CheckCircle } from 'lucide-react';
+import { Search, Ban, DollarSign, CheckCircle } from 'lucide-react';
 
 export default function UserManagement() {
   const [users, setUsers] = useState<any[]>([]);
@@ -9,6 +9,7 @@ export default function UserManagement() {
   const [editBalance, setEditBalance] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     fetchUsers();
@@ -85,22 +86,28 @@ export default function UserManagement() {
     }
   };
 
+  const visibleUsers = users.filter((user) => {
+    const haystack = `${user.fullName} ${user.email} ${user.country || ''}`.toLowerCase();
+    return haystack.includes(query.trim().toLowerCase());
+  });
+
   return (
     <div className="space-y-8">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold text-white">User Management</h1>
-        <div className="flex gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-            <input 
-              type="text" 
-              placeholder="Search users..." 
-              className="bg-nexus-navy border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-white focus:border-red-500 outline-none w-64"
-            />
-          </div>
-          <button className="p-2 bg-nexus-navy border border-white/10 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white">
-            <Filter className="w-5 h-5" />
-          </button>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl text-white sm:text-3xl">Clients</h1>
+          <p className="mt-1 text-sm text-slate-400">Search, adjust balances, and suspend accounts.</p>
+        </div>
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search name or email"
+            aria-label="Search clients"
+            className="field pl-9"
+          />
         </div>
       </div>
 
@@ -131,11 +138,11 @@ export default function UserManagement() {
               <tr>
                 <td colSpan={6} className="px-6 py-8 text-center text-slate-400">Loading users...</td>
               </tr>
-            ) : users.length === 0 ? (
+            ) : visibleUsers.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-6 py-8 text-center text-slate-400">No users found.</td>
+                <td colSpan={6} className="px-6 py-8 text-center text-slate-400">No clients match this search.</td>
               </tr>
-            ) : users.map((user) => (
+            ) : visibleUsers.map((user) => (
               <tr key={user.id} className="hover:bg-white/5 transition-colors group">
                 <td className="px-6 py-4 font-medium text-white">{user.fullName}</td>
                 <td className="px-6 py-4 text-slate-400">{user.email}</td>
@@ -171,9 +178,6 @@ export default function UserManagement() {
                       title={user.status !== 'Suspended' ? 'Suspend' : 'Activate'}
                     >
                       {user.status !== 'Suspended' ? <Ban className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
-                    </button>
-                    <button className="p-1.5 bg-slate-500/10 text-slate-400 rounded hover:bg-slate-500/20 transition-colors" title="More">
-                      <MoreVertical className="w-4 h-4" />
                     </button>
                   </div>
                 </td>

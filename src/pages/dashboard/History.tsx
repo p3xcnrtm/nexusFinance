@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
-import { ArrowUpRight, ArrowDownLeft, Filter } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { Empty, PageHeader, money, statusBadge } from '../../components/ui';
 
 export default function History() {
   const [transactions, setTransactions] = useState<any[]>([]);
@@ -9,6 +9,7 @@ export default function History() {
   // Pagination and Filtering state
   const [currentPage, setCurrentPage] = useState(1);
   const [filterType, setFilterType] = useState('All Transactions');
+  const [query, setQuery] = useState('');
   const itemsPerPage = 10;
 
   useEffect(() => {
@@ -35,12 +36,13 @@ export default function History() {
 
   // Filter transactions
   const filteredTransactions = transactions.filter(tx => {
-    if (filterType === 'All Transactions') return true;
-    if (filterType === 'Deposits') return tx.type === 'deposit';
-    if (filterType === 'Withdrawals') return tx.type === 'withdrawal';
-    if (filterType === 'Investments') return tx.type === 'investment';
-    if (filterType === 'Profits') return tx.type === 'profit';
-    return true;
+    const matchesType = filterType === 'All Transactions'
+      || (filterType === 'Deposits' && tx.type === 'deposit')
+      || (filterType === 'Withdrawals' && tx.type === 'withdrawal')
+      || (filterType === 'Investments' && tx.type === 'investment')
+      || (filterType === 'Profits' && tx.type === 'profit');
+    const haystack = `${tx.id} ${tx.type} ${tx.asset || ''} ${tx.status || ''}`.toLowerCase();
+    return matchesType && haystack.includes(query.trim().toLowerCase());
   });
 
   // Pagination logic
@@ -62,76 +64,58 @@ export default function History() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-white">Transaction History</h1>
-        <div className="flex gap-2">
-          <button className="p-2 border border-white/10 rounded-lg hover:bg-white/5 transition-colors text-slate-400 hover:text-white">
-            <Filter className="w-5 h-5" />
-          </button>
-          <select 
-            value={filterType}
-            onChange={handleFilterChange}
-            className="bg-nexus-dark border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-300 outline-none"
-          >
-            <option>All Transactions</option>
-            <option>Deposits</option>
-            <option>Withdrawals</option>
-            <option>Investments</option>
-            <option>Profits</option>
-          </select>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Activity"
+        description="Every deposit, withdrawal, investment, and profit recorded on this account."
+        actions={
+          <>
+            <label className="sr-only" htmlFor="tx-search">Search transactions</label>
+            <input id="tx-search" className="field w-full sm:w-56" value={query} onChange={(e) => { setQuery(e.target.value); setCurrentPage(1); }} placeholder="Search reference or asset" />
+            <select value={filterType} onChange={handleFilterChange} className="field w-full sm:w-auto" aria-label="Filter by type">
+              <option>All Transactions</option>
+              <option>Deposits</option>
+              <option>Withdrawals</option>
+              <option>Investments</option>
+              <option>Profits</option>
+            </select>
+          </>
+        }
+      />
 
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 rounded-xl overflow-hidden"
-      >
+      <div className="panel overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="data-table">
             <thead>
-              <tr className="bg-nexus-dark/50 text-slate-400 text-xs uppercase tracking-wider border-b border-white/10">
-                <th className="px-6 py-4 font-medium">Transaction ID</th>
-                <th className="px-6 py-4 font-medium">Type</th>
-                <th className="px-6 py-4 font-medium">Date</th>
-                <th className="px-6 py-4 font-medium">Method/Asset</th>
-                <th className="px-6 py-4 font-medium">Amount</th>
-                <th className="px-6 py-4 font-medium text-right">Status</th>
+              <tr>
+                <th>Reference</th>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Asset</th>
+                <th>Amount</th>
+                <th>Status</th>
               </tr>
             </thead>
-            <tbody className="text-sm divide-y divide-white/5">
+            <tbody>
               {currentTransactions.length > 0 ? (
-                currentTransactions.map((tx: any, i: number) => (
-                  <tr key={i} className="hover:bg-white/5 transition-colors group">
-                    <td className="px-6 py-4 text-slate-300 font-mono group-hover:text-nexus-gold transition-colors">{tx.id}</td>
-                    <td className="px-6 py-4">
-                      <span className={`flex items-center gap-2 capitalize ${
-                        tx.type === 'deposit' || tx.type === 'profit' ? 'text-emerald-400' : 'text-white'
-                      }`}>
-                        {tx.type === 'deposit' || tx.type === 'profit' ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
+                currentTransactions.map((tx: any) => (
+                  <tr key={tx.id}>
+                    <td className="num text-slate-400">{tx.id}</td>
+                    <td>
+                      <span className="flex items-center gap-2 capitalize text-white">
+                        {tx.type === 'deposit' || tx.type === 'profit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-400" /> : <ArrowUpRight className="h-4 w-4" />}
                         {tx.type}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-slate-400">{new Date(tx.createdAt).toLocaleDateString()}</td>
-                    <td className="px-6 py-4 text-slate-300">{tx.asset || 'USD'}</td>
-                    <td className={`px-6 py-4 font-bold ${tx.type === 'deposit' || tx.type === 'profit' ? 'text-emerald-400' : 'text-white'}`}>
-                      {tx.type === 'deposit' || tx.type === 'profit' ? '+' : '-'}${tx.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        tx.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-400' : 
-                        tx.status === 'Pending' ? 'bg-yellow-500/10 text-yellow-400' : 
-                        'bg-red-500/10 text-red-400'
-                      }`}>
-                        {tx.status}
-                      </span>
-                    </td>
+                    <td className="text-slate-400">{new Date(tx.createdAt).toLocaleDateString()}</td>
+                    <td className="text-slate-300">{tx.asset || 'USD'}</td>
+                    <td className="num text-white">{tx.type === 'deposit' || tx.type === 'profit' ? '+' : '−'}${money(tx.amount)}</td>
+                    <td><span className={statusBadge(tx.status)}>{tx.status}</span></td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-400">No transactions found.</td>
+                  <td colSpan={6}><Empty>No transactions match this view.</Empty></td>
                 </tr>
               )}
             </tbody>
@@ -145,24 +129,12 @@ export default function History() {
               Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredTransactions.length)} of {filteredTransactions.length} entries
             </p>
             <div className="flex gap-2">
-              <button 
-                onClick={handlePrevPage}
-                disabled={currentPage === 1}
-                className="px-3 py-1 border border-white/10 rounded-md text-xs text-slate-400 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-50"
-              >
-                Previous
-              </button>
-              <button 
-                onClick={handleNextPage}
-                disabled={currentPage === totalPages}
-                className="px-3 py-1 border border-white/10 rounded-md text-xs text-slate-400 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-50"
-              >
-                Next
-              </button>
+              <button onClick={handlePrevPage} disabled={currentPage === 1} className="btn btn-secondary px-3 py-1 text-xs">Previous</button>
+              <button onClick={handleNextPage} disabled={currentPage === totalPages || totalPages === 0} className="btn btn-secondary px-3 py-1 text-xs">Next</button>
             </div>
           </div>
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

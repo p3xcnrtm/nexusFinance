@@ -1,0 +1,101 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+
+export function money(value: number | string | null | undefined) {
+  const amount = Number(value || 0);
+  return amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function statusBadge(status: string) {
+  const normalized = (status || '').toLowerCase();
+  if (['completed', 'approved', 'active', 'verified', 'resolved', 'sent'].includes(normalized)) return 'badge badge-success';
+  if (['pending', 'open', 'unverified'].includes(normalized)) return 'badge badge-warning';
+  if (['rejected', 'suspended', 'failed', 'closed'].includes(normalized)) return 'badge badge-danger';
+  return 'badge badge-neutral';
+}
+
+export function Brand({ to = '/' }: { to?: string }) {
+  return (
+    <Link to={to} className="inline-flex items-center gap-2.5">
+      <img src="/logo.svg" alt="" className="h-8 w-8" />
+      <span className="font-display text-lg text-white">Nexus Edge</span>
+    </Link>
+  );
+}
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description?: string;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-2xl text-white sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-slate-400">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+export function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="panel px-4 py-4">
+      <p className="text-[0.68rem] uppercase tracking-[0.12em] text-slate-400">{label}</p>
+      <p className="num mt-2 text-2xl text-white">{value}</p>
+      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+    </div>
+  );
+}
+
+export function Alert({ tone, children }: { tone: 'error' | 'success' | 'warning' | 'info'; children: React.ReactNode }) {
+  return <div className={`alert alert-${tone}`} role={tone === 'error' ? 'alert' : 'status'}>{children}</div>;
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="px-4 py-10 text-center text-sm text-slate-400">{children}</div>;
+}
+
+export function AuthFrame({
+  kicker,
+  title,
+  subtitle,
+  children,
+  footer,
+}: {
+  kicker: string;
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
+  return (
+    <div className="min-h-screen bg-nexus-dark lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(22rem,1fr)]">
+      <aside className="hidden border-r border-nexus-line lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <Brand />
+        <div className="max-w-md">
+          <p className="text-xs uppercase tracking-[0.18em] text-nexus-gold">{kicker}</p>
+          <p className="mt-4 font-display text-4xl leading-tight text-white">Capital, stated plainly.</p>
+          <p className="mt-4 text-sm leading-relaxed text-slate-400">
+            Balances, plans, and transfers stay on one record. Nothing on this screen is decorative.
+          </p>
+        </div>
+        <p className="text-xs text-slate-500">Nexus Edge · Private client access</p>
+      </aside>
+      <main className="flex items-center justify-center px-5 py-10">
+        <div className="w-full max-w-xl">
+          <div className="mb-8 lg:hidden"><Brand /></div>
+          <h1 className="text-3xl text-white">{title}</h1>
+          <p className="mt-2 text-sm text-slate-400">{subtitle}</p>
+          <div className="mt-8">{children}</div>
+          {footer && <div className="mt-6 text-sm text-slate-400">{footer}</div>}
+        </div>
+      </main>
+    </div>
+  );
+}

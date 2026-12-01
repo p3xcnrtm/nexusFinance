@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Copy, CheckCircle, Users, Gift, TrendingUp } from 'lucide-react';
+import { PageHeader, money } from '../../components/ui';
 
 export default function Referral() {
   const [copied, setCopied] = useState(false);
@@ -40,12 +41,10 @@ export default function Referral() {
 
   return (
     <div className="space-y-8">
-      <div className="text-center max-w-2xl mx-auto mb-12">
-        <h1 className="text-3xl font-bold text-white mb-4">Referral Program</h1>
-        <p className="text-blue-200">
-          Invite friends and earn a <span className="text-nexus-gold font-bold">5% commission</span> on their deposits. Build your network and grow your wealth together.
-        </p>
-      </div>
+      <PageHeader
+        title="Referrals"
+        description="Share your link. Commission is calculated from referred deposits recorded on the account."
+      />
 
       <div className="grid md:grid-cols-3 gap-6 mb-12">
         <motion.div 
@@ -68,7 +67,7 @@ export default function Referral() {
           <div className="w-12 h-12 bg-emerald-500/20 rounded-full flex items-center justify-center text-emerald-400 mx-auto mb-4">
             <TrendingUp className="w-6 h-6" />
           </div>
-          <h3 className="text-3xl font-bold text-white mb-1">${totalBonus.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
+          <h3 className="num text-3xl text-white">${money(totalBonus)}</h3>
           <p className="text-sm text-slate-400">Total Earnings</p>
         </motion.div>
         <motion.div 
