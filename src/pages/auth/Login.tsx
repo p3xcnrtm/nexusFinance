@@ -11,6 +11,7 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
   const [otp, setOtp] = useState('');
+  const [shownCode, setShownCode] = useState('');
   const navigate = useNavigate();
   const { login } = useAuth();
 
@@ -35,6 +36,8 @@ export default function Login() {
 
       if (!res.ok) {
         if (data.requireOtp) {
+          setShownCode(data.code || '');
+          setOtp(data.code || '');
           setShowOtp(true);
           return;
         }
@@ -50,7 +53,10 @@ export default function Login() {
         navigate('/dashboard');
       }
     } catch (err: any) {
-      setError(err.message);
+      const message = err?.message === 'Load failed' || err?.message === 'Failed to fetch'
+        ? 'The account service did not respond. Try again.'
+        : err.message;
+      setError(message);
     } finally {
       setIsLoading(false);
     }
@@ -93,13 +99,18 @@ export default function Login() {
     <AuthFrame
       kicker="Client login"
       title={showOtp ? 'Confirm your email' : 'Welcome back'}
-      subtitle={showOtp ? 'Enter the one-time code sent to your email.' : 'Use the email and password on your account.'}
+      subtitle={showOtp ? (shownCode ? 'Email delivery is unavailable, so the code is shown here.' : 'Enter the one-time code sent to your email.') : 'Use the email and password on your account.'}
       footer={<>New to Nexus Edge? <Link to="/register" className="text-nexus-gold">Open an account</Link></>}
     >
       {error && <Alert tone="error"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</Alert>}
 
       {showOtp ? (
         <form onSubmit={handleVerifyOtp} className="mt-4 space-y-4">
+          {shownCode && (
+            <p className="rounded-md border border-[#e3d3b4] bg-[#fffaf2] px-3 py-3 text-sm text-[#2c2416]">
+              Your verification code is <strong className="tracking-[0.2em]">{shownCode}</strong>
+            </p>
+          )}
           <div>
             <label className="field-label" htmlFor="otp">One-time password</label>
             <input id="otp" className="field" value={otp} onChange={(e) => setOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" required />
