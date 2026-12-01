@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
+import MarketChart from '../../components/MarketChart';
 import { Alert, Empty, Metric, PageHeader, money, statusBadge } from '../../components/ui';
 
 export default function Overview() {
@@ -72,6 +73,8 @@ export default function Overview() {
         <Metric label="Deposits" value={`$${money(dashboardData?.totalDeposits)}`} hint="Completed" />
         <Metric label="Withdrawals" value={`$${money(dashboardData?.totalWithdrawals)}`} hint="Completed" />
       </section>
+
+      <MarketChart />
 
       <section className="grid gap-4 lg:grid-cols-5">
         <div className="panel p-5 lg:col-span-3">

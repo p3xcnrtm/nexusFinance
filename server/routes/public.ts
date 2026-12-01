@@ -57,11 +57,94 @@ router.get('/prices', async (_req, res) => {
       quotes = await loadCoinPaprika();
     }
     priceCache = { at: Date.now(), quotes };
+    res.set('Cache-Control', 'no-store');
     res.json(quotes);
   } catch (error) {
     console.error('Live price feed failed:', error instanceof Error ? error.message : error);
     if (priceCache) return res.json(priceCache.quotes);
     res.status(502).json({ error: 'Live prices are unavailable' });
+  }
+});
+
+const CANDLE_PRODUCTS: Record<string, string> = {
+  BTC: 'BTC-USD',
+  ETH: 'ETH-USD',
+  SOL: 'SOL-USD',
+};
+const CANDLE_GRANULARITY = new Set([60, 900, 3600, 86400]);
+const candleCache = new Map<string, { at: number; candles: { time: number; open: number; high: number; low: number; close: number; volume: number }[] }>();
+
+router.get('/candles', async (req, res) => {
+  const symbol = String(req.query.symbol || 'BTC').toUpperCase();
+  const granularity = Number(req.query.granularity) || 3600;
+  const product = CANDLE_PRODUCTS[symbol];
+  if (!product || !CANDLE_GRANULARITY.has(granularity)) {
+    return res.status(400).json({ error: 'Unknown market' });
+  }
+
+  const key = `${symbol}:${granularity}`;
+  const cached = candleCache.get(key);
+  if (cached && Date.now() - cached.at < 15000) {
+    res.set('Cache-Control', 'no-store');
+    return res.json({ symbol, granularity, candles: cached.candles });
+  }
+
+  try {
+    const response = await fetch(`https://api.exchange.coinbase.com/products/${product}/candles?granularity=${granularity}`, {
+      headers: { accept: 'application/json' },
+    });
+    if (!response.ok) throw new Error(`Candle feed returned ${response.status}`);
+    const rows = await response.json() as number[][];
+    const candles = rows
+      .filter((row) => row.length >= 5)
+      .map(([time, low, high, open, close, volume]) => ({ time, open, high, low, close, volume: volume || 0 }))
+      .sort((a, b) => a.time - b.time)
+      .slice(-96);
+    candleCache.set(key, { at: Date.now(), candles });
+    res.set('Cache-Control', 'no-store');
+    res.json({ symbol, granularity, candles });
+  } catch (error) {
+    console.error('Live candle feed failed:', error instanceof Error ? error.message : error);
+    if (cached) {
+      res.set('Cache-Control', 'no-store');
+      return res.json({ symbol, granularity, candles: cached.candles });
+    }
+    res.status(502).json({ error: 'Live candles are unavailable' });
+  }
+});
+
+const tickerCache = new Map<string, { at: number; price: number; time: string; tradeId: number }>();
+
+router.get('/ticker', async (req, res) => {
+  const symbol = String(req.query.symbol || 'BTC').toUpperCase();
+  const product = CANDLE_PRODUCTS[symbol];
+  if (!product) return res.status(400).json({ error: 'Unknown market' });
+
+  const cached = tickerCache.get(symbol);
+  if (cached && Date.now() - cached.at < 1000) {
+    res.set('Cache-Control', 'no-store');
+    return res.json({ symbol, price: cached.price, time: cached.time, tradeId: cached.tradeId });
+  }
+
+  try {
+    const response = await fetch(`https://api.exchange.coinbase.com/products/${product}/ticker`, {
+      headers: { accept: 'application/json' },
+    });
+    if (!response.ok) throw new Error(`Ticker returned ${response.status}`);
+    const data = await response.json() as { price?: string; time?: string; trade_id?: number };
+    const price = Number(data.price);
+    if (!Number.isFinite(price) || price <= 0 || !data.time) throw new Error(`Missing ${symbol} trade`);
+    const quote = { at: Date.now(), price, time: data.time, tradeId: Number(data.trade_id) || 0 };
+    tickerCache.set(symbol, quote);
+    res.set('Cache-Control', 'no-store');
+    res.json({ symbol, price: quote.price, time: quote.time, tradeId: quote.tradeId });
+  } catch (error) {
+    console.error('Live ticker failed:', error instanceof Error ? error.message : error);
+    if (cached) {
+      res.set('Cache-Control', 'no-store');
+      return res.json({ symbol, price: cached.price, time: cached.time, tradeId: cached.tradeId });
+    }
+    res.status(502).json({ error: 'Live price is unavailable' });
   }
 });
 
