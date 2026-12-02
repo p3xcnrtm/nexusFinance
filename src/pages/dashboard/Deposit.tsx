@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Copy, CheckCircle, Upload, AlertCircle, ArrowRight } from 'lucide-react';
+import { Copy, CheckCircle, AlertCircle, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../components/ui';
 import { formatQuote, useLivePrices } from '../../lib/prices';
@@ -95,12 +95,18 @@ export default function Deposit() {
           swiftCode: 'NEXUSUS33'
         });
       }
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Deposit request failed');
     } finally {
       setIsLoading(false);
     }
   };
+
+  const selectedQuote = bySymbol[selectedAsset];
+  const usdAmount = Number(amount);
+  const priceNote = !selectedQuote || selectedQuote.price <= 0
+    ? 'Waiting for the live price…'
+    : `1 ${selectedAsset} = $${formatQuote(selectedQuote.price)}${Number.isFinite(usdAmount) && usdAmount > 0 ? ` · ${(usdAmount / selectedQuote.price).toFixed(8)} ${selectedAsset}` : ''}`;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -178,11 +184,7 @@ export default function Deposit() {
                   placeholder="Enter amount"
                 />
                 {selectedAsset !== 'USDT' && (
-                  <p className="mt-2 text-sm text-[#3d3326]">
-                    {bySymbol[selectedAsset]
-                      ? `1 ${selectedAsset} = $${formatQuote(bySymbol[selectedAsset].price)}${amount && Number(amount) > 0 ? ` · ${ (Number(amount) / bySymbol[selectedAsset].price).toFixed(8) } ${selectedAsset}` : ''}`
-                      : 'Waiting for the live price…'}
-                  </p>
+                  <p className="mt-2 text-sm text-[#3d3326]">{priceNote}</p>
                 )}
               </div>
 

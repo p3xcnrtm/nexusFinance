@@ -1,11 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { useState, useEffect } from 'react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, type TooltipProps } from 'recharts';
 import { motion } from 'motion/react';
 import { ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatChange, formatQuote, useLivePrices } from '../../lib/prices';
 
 const COLORS = ['#B08A3E', '#7A5A1E', '#E7D3A1', '#8C6230'];
+
+const formatAllocation: TooltipProps<number, string>['formatter'] = (value) => {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const amount = Number(raw);
+  return Number.isFinite(amount) ? `$${amount.toLocaleString()}` : '—';
+};
 
 export default function Portfolio() {
   const [portfolioData, setPortfolioData] = useState<any>(null);
@@ -92,14 +98,14 @@ export default function Portfolio() {
                     paddingAngle={5}
                     dataKey="value"
                   >
-                    {assetAllocation.map((entry: any, index: number) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    {assetAllocation.map((_entry: { name?: string }, index: number) => (
+                      <Cell key={`${_entry.name ?? 'allocation'}-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip 
+                  <Tooltip
                     contentStyle={{ backgroundColor: '#fffaf2', borderColor: '#e3d3b4', borderRadius: '8px' }}
                     itemStyle={{ color: '#2c2416' }}
-                    formatter={(value: number) => `$${value.toLocaleString()}`}
+                    formatter={formatAllocation}
                   />
                   <Legend />
                 </PieChart>
