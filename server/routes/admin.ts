@@ -61,7 +61,7 @@ router.post('/users/:id/balance', authenticateToken, isAdmin, (req: any, res) =>
 router.get('/transactions', authenticateToken, isAdmin, (req: any, res) => {
   try {
     const transactions = db.prepare(`
-      SELECT t.*, u.fullName as userName, u.email as userEmail 
+      SELECT t.*, u.fullName as userName, u.email as userEmail, u.balance as userBalance
       FROM transactions t 
       JOIN users u ON t.userId = u.id 
       ORDER BY t.createdAt DESC
@@ -72,58 +72,56 @@ router.get('/transactions', authenticateToken, isAdmin, (req: any, res) => {
   }
 });
 
-// Approve transaction
+const decideTransaction = db.transaction((id: string, decision: 'approve' | 'reject', adminId: number) => {
+  const tx = db.prepare('SELECT * FROM transactions WHERE id = ?').get(id) as any;
+  if (!tx) return { error: 'Transaction not found', status: 404 };
+  if (tx.status !== 'Pending') return { error: 'This request has already been decided.', status: 400 };
+
+  const nextStatus = decision === 'approve' ? 'Completed' : 'Rejected';
+  db.prepare('UPDATE transactions SET status = ? WHERE id = ?').run(nextStatus, id);
+
+  if (decision === 'approve' && tx.type === 'deposit') {
+    db.prepare('UPDATE users SET balance = balance + ? WHERE id = ?').run(tx.amount, tx.userId);
+  }
+  if (decision === 'reject' && tx.type === 'withdrawal') {
+    db.prepare('UPDATE users SET balance = balance + ? WHERE id = ?').run(tx.amount, tx.userId);
+  }
+
+  const user = db.prepare('SELECT fullName, balance FROM users WHERE id = ?').get(tx.userId) as { fullName: string; balance: number };
+  recordActivity(
+    adminId,
+    decision === 'approve' ? 'Transaction approved' : 'Transaction rejected',
+    `${tx.type} $${Number(tx.amount).toFixed(2)} · ${user.fullName} · ${tx.id}`,
+  );
+  return {
+    status: 200,
+    body: {
+      message: decision === 'approve' ? 'Request approved' : 'Request rejected',
+      transaction: { id: tx.id, type: tx.type, amount: tx.amount, status: nextStatus },
+      userName: user.fullName,
+      balance: user.balance,
+    },
+  };
+});
+
 router.post('/transactions/:id/approve', authenticateToken, isAdmin, (req: any, res) => {
   try {
-    const { id } = req.params;
-    const tx = db.prepare('SELECT * FROM transactions WHERE id = ?').get(id) as any;
-
-    if (!tx) {
-      return res.status(404).json({ error: 'Transaction not found' });
-    }
-
-    if (tx.status !== 'Pending') {
-      return res.status(400).json({ error: 'Transaction is not pending' });
-    }
-
-    db.prepare("UPDATE transactions SET status = 'Completed' WHERE id = ?").run(id);
-
-    // If it's a deposit, add to user balance
-    if (tx.type === 'deposit') {
-      db.prepare('UPDATE users SET balance = balance + ? WHERE id = ?').run(tx.amount, tx.userId);
-    }
-
-    recordActivity(req.user.id, 'Transaction approved', `${tx.type} $${Number(tx.amount).toFixed(2)} · ${tx.id}`);
-    res.json({ message: 'Transaction approved successfully' });
+    const result = decideTransaction(req.params.id, 'approve', req.user.id);
+    if (result.status !== 200) return res.status(result.status).json({ error: result.error });
+    res.json(result.body);
   } catch (error) {
+    console.error('Approve transaction failed:', error);
     res.status(500).json({ error: 'Failed to approve transaction' });
   }
 });
 
-// Reject transaction
 router.post('/transactions/:id/reject', authenticateToken, isAdmin, (req: any, res) => {
   try {
-    const { id } = req.params;
-    const tx = db.prepare('SELECT * FROM transactions WHERE id = ?').get(id) as any;
-
-    if (!tx) {
-      return res.status(404).json({ error: 'Transaction not found' });
-    }
-
-    if (tx.status !== 'Pending') {
-      return res.status(400).json({ error: 'Transaction is not pending' });
-    }
-
-    db.prepare("UPDATE transactions SET status = 'Rejected' WHERE id = ?").run(id);
-
-    // If it's a withdrawal, refund the user balance
-    if (tx.type === 'withdrawal') {
-      db.prepare('UPDATE users SET balance = balance + ? WHERE id = ?').run(tx.amount, tx.userId);
-    }
-
-    recordActivity(req.user.id, 'Transaction rejected', `${tx.type} $${Number(tx.amount).toFixed(2)} · ${tx.id}`);
-    res.json({ message: 'Transaction rejected successfully' });
+    const result = decideTransaction(req.params.id, 'reject', req.user.id);
+    if (result.status !== 200) return res.status(result.status).json({ error: result.error });
+    res.json(result.body);
   } catch (error) {
+    console.error('Reject transaction failed:', error);
     res.status(500).json({ error: 'Failed to reject transaction' });
   }
 });
