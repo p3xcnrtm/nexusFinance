@@ -90,9 +90,9 @@ export default function SupportTickets() {
   const pendingCount = tickets.filter(t => t.status === 'Pending').length;
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex gap-6">
+    <div className="flex flex-col gap-4 md:h-[calc(100vh-8rem)] md:flex-row md:gap-6">
       {/* Ticket List */}
-      <div className="w-1/3 bg-nexus-navy/50 backdrop-blur-md border border-white/5 rounded-xl overflow-hidden flex flex-col">
+      <div className="flex max-h-80 w-full flex-col overflow-hidden rounded-xl border border-white/5 bg-nexus-navy/50 backdrop-blur-md md:max-h-none md:w-1/3">
         <div className="p-4 border-b border-white/10 bg-nexus-dark/50">
           <h2 className="text-lg font-bold text-white">Active Tickets</h2>
           <div className="flex gap-2 mt-2">

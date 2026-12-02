@@ -15,30 +15,47 @@ export default function Overview() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    let cancelled = false;
+
     const load = async () => {
       try {
         const [dashRes, portfolioRes, txRes] = await Promise.all([
-          fetch('/api/user/dashboard'),
-          fetch('/api/user/portfolio'),
-          fetch('/api/user/transactions'),
+          fetch('/api/user/dashboard', { cache: 'no-store' }),
+          fetch('/api/user/portfolio', { cache: 'no-store' }),
+          fetch('/api/user/transactions', { cache: 'no-store' }),
         ]);
+        if (cancelled) return;
         if (dashRes.ok) setDashboardData(await dashRes.json());
         else setError('Account figures could not be loaded.');
         if (portfolioRes.ok) setPortfolio(await portfolioRes.json());
         if (txRes.ok) setTransactions(await txRes.json());
       } catch (err) {
         console.error('Failed to fetch dashboard data:', err);
-        setError('Account figures could not be loaded.');
+        if (!cancelled) setError('Account figures could not be loaded.');
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
+
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+
     load();
+    const timer = window.setInterval(refreshIfVisible, 5000);
+    window.addEventListener('focus', load);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', load);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+    };
   }, []);
 
   const activity = useMemo(() => {
     const buckets = new Map<string, number>();
-    transactions.forEach((tx) => {
+    transactions.filter((tx) => tx.status === 'Completed').forEach((tx) => {
       const day = new Date(tx.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       const signed = tx.type === 'withdrawal' ? -Number(tx.amount || 0) : Number(tx.amount || 0);
       buckets.set(day, (buckets.get(day) || 0) + signed);
@@ -47,6 +64,7 @@ export default function Overview() {
   }, [transactions]);
 
   const allocation = (portfolio?.assetAllocation || []).filter((item: any) => Number(item.value) > 0);
+  const funded = Number(dashboardData?.balance) > 0 || Number(dashboardData?.totalDeposits) > 0 || Number(portfolio?.totalValue) > 0;
 
   if (loading) {
     return <p className="text-sm text-slate-400">Loading account…</p>;
@@ -74,7 +92,17 @@ export default function Overview() {
         <Metric label="Withdrawals" value={`$${money(dashboardData?.totalWithdrawals)}`} hint="Completed" />
       </section>
 
-      <MarketChart />
+      {funded ? (
+        <MarketChart />
+      ) : (
+        <section className="panel px-5 py-8 text-center">
+          <h2 className="text-lg">Nothing funded yet</h2>
+          <p className="mx-auto mt-2 max-w-lg text-sm text-slate-400">
+            Available balance, invested capital, and activity stay at $0.00 until a deposit is approved. The market chart appears after the account is funded.
+          </p>
+          <Link to="/dashboard/deposit" className="btn btn-primary mt-5">Deposit</Link>
+        </section>
+      )}
 
       <section className="grid gap-4 lg:grid-cols-5">
         <div className="panel p-5 lg:col-span-3">

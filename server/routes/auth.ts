@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import db from '../db.ts';
 import { sendEmail } from '../utils/email.ts';
+import { recordActivity } from '../utils/activity.ts';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'nexus-super-secret-key-2026';
@@ -50,7 +51,8 @@ router.post('/register', async (req, res) => {
       VALUES (?, ?, ?, ?, ?, 0, ?)
     `);
     
-    stmt.run(fullName, email, phone, country, passwordHash, otp);
+    const created = stmt.run(fullName, email, phone, country, passwordHash, otp);
+    recordActivity(Number(created.lastInsertRowid), 'Account created', email);
     
     // Send OTP email asynchronously
     const emailHtml = `
@@ -95,6 +97,7 @@ router.post('/verify-otp', (req, res) => {
 
     // Mark as verified and clear OTP
     db.prepare('UPDATE users SET isVerified = 1, otp = NULL WHERE id = ?').run(user.id);
+    recordActivity(user.id, 'Email verified', user.email);
 
     // Generate token
     const token = jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
@@ -128,6 +131,7 @@ router.post('/login', async (req, res) => {
     const user = db.prepare('SELECT * FROM users WHERE lower(email) = ?').get(email) as any;
     
     if (!user || !bcrypt.compareSync(password, user.passwordHash)) {
+      recordActivity(user?.id ?? null, 'Sign-in failed', email);
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
@@ -144,6 +148,7 @@ router.post('/login', async (req, res) => {
       `;
       const delivered = await sendEmail(user.email, 'Verify Your Nexus Edge Account', emailHtml);
       db.prepare('UPDATE users SET otp = ? WHERE id = ?').run(otp, user.id);
+      recordActivity(user.id, 'Sign-in held for verification', user.email);
 
       return res.status(403).json({
         error: 'Account not verified',
@@ -164,6 +169,7 @@ router.post('/login', async (req, res) => {
       <p>If this was not you, please contact support immediately and change your password.</p>
     `;
     sendEmail(user.email, 'New Login Alert - Nexus Edge', loginAlertHtml).catch(console.error);
+    recordActivity(user.id, 'Signed in', user.email);
 
     const token = jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
     

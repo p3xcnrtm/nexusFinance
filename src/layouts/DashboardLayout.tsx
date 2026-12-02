@@ -94,13 +94,13 @@ export default function DashboardLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-nexus-line bg-nexus-dark/95 px-4 backdrop-blur md:px-8">
-          <button aria-label="Open menu" onClick={() => setIsSidebarOpen(true)} className="text-slate-300 md:hidden">
+          <button aria-label="Open menu" onClick={() => setIsSidebarOpen(true)} className="grid h-11 w-11 place-items-center text-slate-300 md:hidden">
             <Menu className="h-5 w-5" />
           </button>
           <p className="hidden text-xs uppercase tracking-[0.16em] text-slate-500 md:block">Client account</p>
-          <div className="flex items-center gap-3">
-            <div className="text-right">
-              <p className="text-sm text-white">{userName}</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="min-w-0 text-right">
+              <p className="truncate text-sm text-white">{userName}</p>
               <p className="text-[0.7rem] uppercase tracking-wider text-slate-500">{user?.kycStatus || 'Unverified'}</p>
             </div>
             <span className="grid h-9 w-9 place-items-center border border-nexus-line text-sm text-nexus-gold">

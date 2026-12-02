@@ -12,13 +12,15 @@ export default function UserManagement() {
   const [query, setQuery] = useState('');
 
   useEffect(() => {
-    fetchUsers();
+    fetchUsers(true);
+    const timer = window.setInterval(() => fetchUsers(false), 5000);
+    return () => window.clearInterval(timer);
   }, []);
 
-  const fetchUsers = async () => {
-    setIsLoading(true);
+  const fetchUsers = async (showLoading: boolean) => {
+    if (showLoading) setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/users');
+      const res = await fetch('/api/admin/users', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         setUsers(data);

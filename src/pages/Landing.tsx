@@ -48,10 +48,10 @@ const Navbar = () => {
         isScrolled ? 'bg-nexus-dark/90 backdrop-blur-md py-4 border-b border-white/5' : 'bg-transparent py-6'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
         <Link to="/" className="flex items-center gap-2 group">
           <img src="/logo.svg" alt="" className="h-10 w-10" />
-          <span className="text-2xl font-display font-bold tracking-tight text-white group-hover:text-nexus-gold transition-colors">
+          <span className="text-xl sm:text-2xl font-display font-bold tracking-tight text-white group-hover:text-nexus-gold transition-colors">
             Nexus<span className="text-nexus-gold">Edge</span>
           </span>
         </Link>
@@ -77,7 +77,8 @@ const Navbar = () => {
 
         {/* Mobile Toggle */}
         <button 
-          className="md:hidden text-white"
+          aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+          className="grid h-11 w-11 place-items-center md:hidden text-white"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
         >
           {isMobileMenuOpen ? <X /> : <Menu />}
@@ -158,7 +159,7 @@ const Hero = () => {
         <div className="absolute inset-x-0 top-0 h-px bg-nexus-line"></div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 relative z-10 grid md:grid-cols-2 gap-12 items-center">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10 grid md:grid-cols-2 gap-12 items-center">
         <motion.div 
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -168,7 +169,7 @@ const Hero = () => {
             <span className="w-2 h-2 rounded-full bg-nexus-gold animate-pulse"></span>
             Institutional Grade Finance
           </div>
-          <h1 className="text-5xl md:text-7xl font-bold leading-tight mb-6">
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold leading-tight mb-6">
             Powering the <br />
             <span className="gold-gradient-text">Future of Wealth</span>
           </h1>
@@ -191,7 +192,7 @@ const Hero = () => {
             </a>
           </div>
           
-          <div className="mt-12 flex items-center gap-8 text-sm text-blue-300 font-mono">
+          <div className="mt-12 flex flex-col items-start gap-3 text-sm text-blue-300 font-mono sm:flex-row sm:items-center sm:gap-8">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-nexus-gold" />
               <span>SECURE ASSET CUSTODY</span>

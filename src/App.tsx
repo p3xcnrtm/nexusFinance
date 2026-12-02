@@ -31,6 +31,7 @@ import Withdrawals from './pages/admin/Withdrawals';
 import KYCVerification from './pages/admin/KYCVerification';
 import Announcements from './pages/admin/Announcements';
 import SupportTickets from './pages/admin/SupportTickets';
+import AdminLogs from './pages/admin/AdminLogs';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -113,7 +114,7 @@ export default function App() {
             <Route path="announcements" element={<Announcements />} />
             <Route path="support" element={<SupportTickets />} />
             {/* Placeholders for other admin routes */}
-            <Route path="logs" element={<div className="text-white p-8">System Logs (Coming Soon)</div>} />
+            <Route path="logs" element={<AdminLogs />} />
             <Route path="settings" element={<div className="text-white p-8">Admin Settings (Coming Soon)</div>} />
           </Route>
 

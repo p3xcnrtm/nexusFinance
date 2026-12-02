@@ -120,6 +120,15 @@ db.exec(`
     email TEXT UNIQUE NOT NULL,
     createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS activity_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actorId INTEGER,
+    actorName TEXT,
+    action TEXT NOT NULL,
+    detail TEXT,
+    createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
 try {
@@ -150,6 +159,28 @@ if (!adminExists) {
   console.log('Default admin created: admin@nexusedge.finance / admin123');
 } else {
   db.prepare("UPDATE users SET isVerified = 1 WHERE email = 'admin@nexusedge.finance'").run();
+}
+
+const existingLogs = db.prepare('SELECT COUNT(*) AS count FROM activity_logs').get() as { count: number };
+if (existingLogs.count === 0) {
+  db.prepare(`
+    INSERT INTO activity_logs (actorId, actorName, action, detail, createdAt)
+    SELECT id, fullName, 'Account created', email, createdAt FROM users
+  `).run();
+  db.prepare(`
+    INSERT INTO activity_logs (actorId, actorName, action, detail, createdAt)
+    SELECT t.userId, u.fullName,
+      CASE t.type
+        WHEN 'deposit' THEN 'Deposit requested'
+        WHEN 'withdrawal' THEN 'Withdrawal requested'
+        WHEN 'investment' THEN 'Investment opened'
+        ELSE 'Transaction recorded'
+      END,
+      '$' || printf('%.2f', t.amount) || ' ' || COALESCE(t.asset, '') || ' · ' || t.status || ' · ' || t.id,
+      t.createdAt
+    FROM transactions t
+    JOIN users u ON u.id = t.userId
+  `).run();
 }
 
 export default db;

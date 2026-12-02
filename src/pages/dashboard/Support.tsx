@@ -218,10 +218,10 @@ export default function Support() {
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex-1 flex gap-6 overflow-hidden"
+          className="flex flex-1 flex-col gap-4 overflow-hidden md:flex-row md:gap-6"
         >
           {/* Ticket List */}
-          <div className="w-1/3 bg-nexus-navy/50 backdrop-blur-md border border-white/5 rounded-xl overflow-hidden flex flex-col">
+          <div className="flex max-h-80 w-full flex-col overflow-hidden rounded-xl border border-white/5 bg-nexus-navy/50 backdrop-blur-md md:max-h-none md:w-1/3">
             <div className="p-4 border-b border-white/10 bg-nexus-dark/50 flex justify-between items-center">
               <h2 className="text-lg font-bold text-white">My Tickets</h2>
               <button 

@@ -24,6 +24,11 @@ async function startServer() {
   }
   app.use('/uploads', express.static(uploadsDir));
 
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+
   // API Routes
   app.use('/api/auth', authRoutes);
   app.use('/api/user', userRoutes);

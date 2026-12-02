@@ -36,7 +36,7 @@ export default function AdminDashboard() {
           const pendingKyc = kycDocs.filter((k: any) => k.status === 'Pending').length;
 
           setStats({
-            totalUsers: users.length,
+            totalUsers: users.filter((user: { role: string }) => user.role === 'user').length,
             totalDeposits,
             pendingWithdrawals,
             pendingDeposits,

@@ -75,7 +75,7 @@ function CandleChart({ candles, granularity }: { candles: Candle[]; granularity:
   const stamps = [0, Math.floor(candles.length / 2), candles.length - 1];
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-[28rem] w-full" role="img" aria-label="Live candlestick chart">
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-72 w-full sm:h-[28rem]" role="img" aria-label="Live candlestick chart">
       {guides.map((step) => {
         const price = max - span * step;
         const line = y(price);

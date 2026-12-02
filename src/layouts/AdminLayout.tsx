@@ -94,7 +94,7 @@ export default function AdminLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-nexus-line bg-nexus-dark/95 px-4 backdrop-blur md:px-8">
-          <button aria-label="Open menu" onClick={() => setIsSidebarOpen(true)} className="text-slate-300 md:hidden">
+          <button aria-label="Open menu" onClick={() => setIsSidebarOpen(true)} className="grid h-11 w-11 place-items-center text-slate-300 md:hidden">
             <Menu className="h-5 w-5" />
           </button>
           <p className="hidden text-xs uppercase tracking-[0.16em] text-slate-500 md:block">Administration</p>

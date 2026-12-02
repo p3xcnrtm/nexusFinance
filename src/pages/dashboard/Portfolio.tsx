@@ -56,21 +56,19 @@ export default function Portfolio() {
     <div className="space-y-8">
       <h1 className="text-3xl font-bold text-white mb-6">My Investments</h1>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {(quotes.length ? quotes : [
-          { symbol: 'BTC', name: 'Bitcoin', price: 0, change: 0 },
-          { symbol: 'ETH', name: 'Ethereum', price: 0, change: 0 },
-          { symbol: 'SOL', name: 'Solana', price: 0, change: 0 },
-        ]).map((quote) => (
-          <div key={quote.symbol} className="bg-[#fffaf2] border border-[#e3d3b4] rounded-xl p-4">
-            <p className="text-xs uppercase tracking-wider text-[#7a6a52]">{quote.name}</p>
-            <p className="mt-1 text-2xl font-bold text-[#2c2416]">{quote.price ? `$${formatQuote(quote.price)}` : '—'}</p>
-            <p className={`text-sm ${quote.change > 0 ? 'text-emerald-400' : quote.change < 0 ? 'text-red-400' : 'text-[#7a6a52]'}`}>
-              {quote.price ? formatChange(quote.change) : 'Live price loading'}
-            </p>
-          </div>
-        ))}
-      </div>
+      {totalValue > 0 && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {(quotes.length ? quotes : []).map((quote) => (
+            <div key={quote.symbol} className="bg-[#fffaf2] border border-[#e3d3b4] rounded-xl p-4">
+              <p className="text-xs uppercase tracking-wider text-[#7a6a52]">{quote.name}</p>
+              <p className="mt-1 text-2xl font-bold text-[#2c2416]">{quote.price ? `$${formatQuote(quote.price)}` : '—'}</p>
+              <p className={`text-sm ${quote.change > 0 ? 'text-emerald-400' : quote.change < 0 ? 'text-red-400' : 'text-[#7a6a52]'}`}>
+                {quote.price ? formatChange(quote.change) : 'Live price loading'}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid md:grid-cols-2 gap-8">
         {/* Portfolio Distribution */}

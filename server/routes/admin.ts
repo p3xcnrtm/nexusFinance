@@ -1,6 +1,7 @@
 import express from 'express';
 import db from '../db.ts';
 import { authenticateToken } from './auth.ts';
+import { recordActivity } from '../utils/activity.ts';
 
 const router = express.Router();
 
@@ -15,7 +16,7 @@ const isAdmin = (req: any, res: any, next: any) => {
 // Get all users
 router.get('/users', authenticateToken, isAdmin, (req: any, res) => {
   try {
-    const users = db.prepare("SELECT id, fullName, email, phone, country, role, balance, status, kycStatus, createdAt FROM users WHERE role = 'user' ORDER BY createdAt DESC").all();
+    const users = db.prepare("SELECT id, fullName, email, phone, country, role, balance, status, kycStatus, createdAt FROM users ORDER BY createdAt DESC").all();
     res.json(users);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch users' });
@@ -26,13 +27,14 @@ router.get('/users', authenticateToken, isAdmin, (req: any, res) => {
 router.post('/users/:id/balance', authenticateToken, isAdmin, (req: any, res) => {
   try {
     const { id } = req.params;
-    const { amount, action } = req.body; // action: 'add' or 'subtract'
+    const amount = Number(req.body.amount);
+    const { action } = req.body;
 
-    if (!amount || amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({ error: 'Invalid amount' });
     }
 
-    const user = db.prepare('SELECT balance FROM users WHERE id = ?').get(id) as any;
+    const user = db.prepare('SELECT fullName, balance FROM users WHERE id = ?').get(id) as any;
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -48,6 +50,7 @@ router.post('/users/:id/balance', authenticateToken, isAdmin, (req: any, res) =>
     }
 
     db.prepare('UPDATE users SET balance = ? WHERE id = ?').run(newBalance, id);
+    recordActivity(req.user.id, 'Balance adjusted', `${user.fullName}: $${Number(user.balance).toFixed(2)} to $${Number(newBalance).toFixed(2)}`);
     res.json({ message: 'Balance updated successfully', newBalance });
   } catch (error) {
     res.status(500).json({ error: 'Failed to update balance' });
@@ -90,6 +93,7 @@ router.post('/transactions/:id/approve', authenticateToken, isAdmin, (req: any, 
       db.prepare('UPDATE users SET balance = balance + ? WHERE id = ?').run(tx.amount, tx.userId);
     }
 
+    recordActivity(req.user.id, 'Transaction approved', `${tx.type} $${Number(tx.amount).toFixed(2)} · ${tx.id}`);
     res.json({ message: 'Transaction approved successfully' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to approve transaction' });
@@ -117,6 +121,7 @@ router.post('/transactions/:id/reject', authenticateToken, isAdmin, (req: any, r
       db.prepare('UPDATE users SET balance = balance + ? WHERE id = ?').run(tx.amount, tx.userId);
     }
 
+    recordActivity(req.user.id, 'Transaction rejected', `${tx.type} $${Number(tx.amount).toFixed(2)} · ${tx.id}`);
     res.json({ message: 'Transaction rejected successfully' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to reject transaction' });
@@ -134,6 +139,7 @@ router.post('/users/:id/status', authenticateToken, isAdmin, (req: any, res) => 
     }
 
     db.prepare('UPDATE users SET status = ? WHERE id = ?').run(status, id);
+    recordActivity(req.user.id, 'Account status changed', `User ${id} set to ${status}`);
     res.json({ message: 'Status updated successfully', status });
   } catch (error) {
     res.status(500).json({ error: 'Failed to update status' });
@@ -167,6 +173,7 @@ router.post('/kyc/:id/approve', authenticateToken, isAdmin, (req: any, res) => {
 
     db.prepare("UPDATE kyc_documents SET status = 'Approved' WHERE id = ?").run(id);
     db.prepare("UPDATE users SET kycStatus = 'Verified' WHERE id = ?").run(doc.userId);
+    recordActivity(req.user.id, 'Verification approved', `User ${doc.userId}`);
 
     res.json({ message: 'KYC approved successfully' });
   } catch (error) {
@@ -186,6 +193,7 @@ router.post('/kyc/:id/reject', authenticateToken, isAdmin, (req: any, res) => {
 
     db.prepare("UPDATE kyc_documents SET status = 'Rejected' WHERE id = ?").run(id);
     db.prepare("UPDATE users SET kycStatus = 'Rejected' WHERE id = ?").run(doc.userId);
+    recordActivity(req.user.id, 'Verification rejected', `User ${doc.userId}`);
 
     res.json({ message: 'KYC rejected successfully' });
   } catch (error) {
@@ -214,6 +222,7 @@ router.post('/announcements', authenticateToken, isAdmin, (req: any, res) => {
 
     const stmt = db.prepare('INSERT INTO announcements (title, message, target) VALUES (?, ?, ?)');
     const info = stmt.run(title, message, target || 'all');
+    recordActivity(req.user.id, 'Announcement sent', title);
     
     res.json({ message: 'Announcement created successfully', id: info.lastInsertRowid });
   } catch (error) {
@@ -302,6 +311,15 @@ router.post('/tickets/:id/resolve', authenticateToken, isAdmin, (req: any, res) 
     res.json({ message: 'Ticket resolved successfully' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to resolve ticket' });
+  }
+});
+
+router.get('/logs', authenticateToken, isAdmin, (_req, res) => {
+  try {
+    const logs = db.prepare('SELECT id, actorId, actorName, action, detail, createdAt FROM activity_logs ORDER BY datetime(createdAt) DESC, id DESC LIMIT 200').all();
+    res.json(logs);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch logs' });
   }
 });
 

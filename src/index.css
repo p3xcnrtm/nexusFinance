@@ -305,6 +305,59 @@
   animation: marquee 40s linear infinite;
 }
 
+html,
+body,
+#root {
+  max-width: 100%;
+}
+
+body {
+  overflow-x: clip;
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+@media (max-width: 767px) {
+  h1 {
+    font-size: 2rem;
+    line-height: 1.15;
+  }
+
+  .panel:has(table),
+  .rounded-xl:has(table),
+  .overflow-hidden:has(table),
+  .overflow-x-auto:has(table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  table {
+    min-width: 36rem;
+  }
+
+  table th,
+  table td {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  table button {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

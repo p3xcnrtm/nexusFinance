@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ArrowDownLeft, CheckCircle, XCircle, MoreVertical } from 'lucide-react';
+import { CheckCircle, XCircle, MoreVertical } from 'lucide-react';
 
 export default function Deposits() {
   const [deposits, setDeposits] = useState<any[]>([]);
@@ -8,13 +8,15 @@ export default function Deposits() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchDeposits();
+    fetchDeposits(true);
+    const timer = window.setInterval(() => fetchDeposits(false), 5000);
+    return () => window.clearInterval(timer);
   }, []);
 
-  const fetchDeposits = async () => {
-    setIsLoading(true);
+  const fetchDeposits = async (showLoading: boolean) => {
+    if (showLoading) setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/transactions');
+      const res = await fetch('/api/admin/transactions', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         setDeposits(data.filter((t: any) => t.type === 'deposit'));
@@ -33,10 +35,8 @@ export default function Deposits() {
     try {
       const res = await fetch(`/api/admin/transactions/${id}/approve`, { method: 'POST' });
       if (res.ok) {
-        const updatedDeposits = deposits.map(d => 
-          d.id === id ? { ...d, status: 'Completed' } : d
-        );
-        setDeposits(updatedDeposits);
+        setError('');
+        await fetchDeposits(false);
       } else {
         const errData = await res.json();
         alert(errData.error || 'Failed to approve deposit');
@@ -50,10 +50,8 @@ export default function Deposits() {
     try {
       const res = await fetch(`/api/admin/transactions/${id}/reject`, { method: 'POST' });
       if (res.ok) {
-        const updatedDeposits = deposits.map(d => 
-          d.id === id ? { ...d, status: 'Rejected' } : d
-        );
-        setDeposits(updatedDeposits);
+        setError('');
+        await fetchDeposits(false);
       } else {
         const errData = await res.json();
         alert(errData.error || 'Failed to reject deposit');
@@ -83,7 +81,7 @@ export default function Deposits() {
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 rounded-xl overflow-hidden"
+        className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 rounded-xl overflow-x-auto"
       >
         <table className="w-full text-left border-collapse">
           <thead>
@@ -130,17 +128,15 @@ export default function Deposits() {
                     <div className="flex justify-end gap-2">
                       <button 
                         onClick={() => handleApprove(deposit.id)}
-                        className="p-1.5 bg-emerald-500/10 text-emerald-400 rounded hover:bg-emerald-500/20 transition-colors" 
-                        title="Approve"
+                        className="btn btn-primary px-3 py-2"
                       >
-                        <CheckCircle className="w-4 h-4" />
+                        <CheckCircle className="w-4 h-4" /> Approve
                       </button>
                       <button 
                         onClick={() => handleReject(deposit.id)}
-                        className="p-1.5 bg-red-500/10 text-red-400 rounded hover:bg-red-500/20 transition-colors" 
-                        title="Reject"
+                        className="btn btn-danger px-3 py-2"
                       >
-                        <XCircle className="w-4 h-4" />
+                        <XCircle className="w-4 h-4" /> Reject
                       </button>
                     </div>
                   )}

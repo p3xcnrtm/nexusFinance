@@ -1,6 +1,7 @@
 import express from 'express';
 import db from '../db.ts';
 import { authenticateToken } from './auth.ts';
+import { recordActivity } from '../utils/activity.ts';
 import axios from 'axios';
 
 const router = express.Router();
@@ -106,6 +107,7 @@ router.post('/invest', authenticateToken, (req: any, res) => {
       INSERT INTO transactions (id, userId, type, amount, asset, status)
       VALUES (?, ?, 'investment', ?, 'USD', 'Completed')
     `).run(txId, userId, amount);
+    recordActivity(userId, 'Investment opened', `${planName} · $${Number(amount).toFixed(2)}`);
 
     // Handle referral bonus (e.g., 5% of investment)
     const referrer = db.prepare('SELECT referrerId FROM users WHERE id = ?').get(userId) as any;
@@ -175,6 +177,7 @@ router.post('/deposit', authenticateToken, async (req: any, res) => {
       INSERT INTO transactions (id, userId, type, amount, asset, status)
       VALUES (?, ?, 'deposit', ?, ?, 'Pending')
     `).run(txId, userId, amount, asset || 'USD');
+    recordActivity(userId, 'Deposit requested', `$${Number(amount).toFixed(2)} ${asset || 'USD'} · ${txId}`);
 
     res.json({ 
       message: 'Deposit request submitted successfully. Please wait for admin approval.', 
@@ -244,6 +247,7 @@ router.post('/withdraw', authenticateToken, (req: any, res) => {
 
     // Deduct balance immediately for pending withdrawal
     db.prepare('UPDATE users SET balance = balance - ? WHERE id = ?').run(amount, userId);
+    recordActivity(userId, 'Withdrawal requested', `$${Number(amount).toFixed(2)} ${asset || 'USD'} · ${txId}`);
 
     res.json({ message: 'Withdrawal request submitted successfully', txId });
   } catch (error) {
