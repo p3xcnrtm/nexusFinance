@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { createRequire } from 'module';
 import { lookup } from 'dns/promises';
 import net from 'net';
@@ -295,6 +296,93 @@ class Mailbox {
   }
 }
 
+const TOKEN_URL = 'https://privateemail.com/connect/token';
+const SEND_URL = 'https://privateemail.com/gateway/api/v1/mailcore/sendmessage';
+
+class HttpsMailbox {
+  private token = '';
+  private expiresAt = 0;
+  private pending: Promise<string> | null = null;
+
+  available() {
+    return configured() && (process.env.SMTP_HOST || '').includes('privateemail.com');
+  }
+
+  warm() {
+    return this.accessToken().then(() => undefined);
+  }
+
+  async send(to: string, subject: string, html: string) {
+    const fromHeader = process.env.SMTP_FROM || process.env.SMTP_USER || '';
+    const fromAddress = bareAddress(fromHeader);
+    if (!fromAddress || /[\r\n<>]/.test(fromAddress) || /[\r\n]/.test(to)) {
+      throw new Error('Invalid mailbox address');
+    }
+    const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const payload = {
+      idempotencyKey: randomUUID(),
+      from: [{ address: fromAddress }],
+      to: [{ address: to }],
+      cc: [],
+      bcc: [],
+      subject,
+      htmlBody: html,
+      textBody: text,
+      importance: 'Normal',
+      date: new Date().toUTCString(),
+      composeType: 'New',
+      isSecure: false,
+      attachments: [],
+    };
+
+    let response = await this.post(await this.accessToken(), payload);
+    if (response.status === 401) {
+      this.token = '';
+      this.expiresAt = 0;
+      response = await this.post(await this.accessToken(), payload);
+    }
+    if (!response.ok) throw new Error(`Mailbox rejected the message (${response.status})`);
+    const body = await response.json() as { idempotencyKey?: string };
+    return body.idempotencyKey || 'accepted';
+  }
+
+  private accessToken() {
+    if (this.token && Date.now() < this.expiresAt - 60_000) return Promise.resolve(this.token);
+    if (!this.pending) this.pending = this.login().finally(() => { this.pending = null; });
+    return this.pending;
+  }
+
+  private async login() {
+    const response = await fetch(TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: 'privateemail.com',
+        grant_type: 'password',
+        username: process.env.SMTP_USER || '',
+        password: process.env.SMTP_PASS || '',
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`Mailbox login failed (${response.status})`);
+    const body = await response.json() as { access_token?: string; expires_in?: number };
+    if (!body.access_token) throw new Error('Mailbox login failed');
+    this.token = body.access_token;
+    this.expiresAt = Date.now() + (body.expires_in ?? 3600) * 1000;
+    return this.token;
+  }
+
+  private post(token: string, payload: unknown) {
+    return fetch(SEND_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000),
+    });
+  }
+}
+
+const httpsMailbox = new HttpsMailbox();
 const mailbox = new Mailbox();
 
 if (configured()) {
@@ -322,7 +410,13 @@ function warmMailbox() {
 }
 
 export function prepareMailbox() {
-  return warmMailbox();
+  if (!httpsMailbox.available()) return warmMailbox();
+  return httpsMailbox.warm().then(() => {
+    console.log('Mailbox ready over HTTPS');
+  }).catch((error: unknown) => {
+    console.error('HTTPS mailbox login failed:', error instanceof Error ? error.message : error);
+    return warmMailbox();
+  });
 }
 
 export const sendEmail = async (to: string, subject: string, html: string) => {
@@ -332,6 +426,18 @@ export const sendEmail = async (to: string, subject: string, html: string) => {
       missingSmtpLogged = true;
     }
     return false;
+  }
+
+  if (httpsMailbox.available()) {
+    try {
+      const response = await httpsMailbox.send(to, subject, html);
+      console.log(`Email accepted for ${to}: ${response}`);
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      console.error(`Email to ${to} was not accepted:`, message || error);
+      if (!/login failed|timed out|aborted|fetch failed|network/i.test(message)) return false;
+    }
   }
 
   try {
