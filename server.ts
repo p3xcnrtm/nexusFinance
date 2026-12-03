@@ -8,8 +8,10 @@ import authRoutes from './server/routes/auth.ts';
 import userRoutes from './server/routes/user.ts';
 import adminRoutes from './server/routes/admin.ts';
 import publicRoutes from './server/routes/public.ts';
+import { prepareMailbox } from './server/utils/email.ts';
 
 async function startServer() {
+  prepareMailbox();
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
 

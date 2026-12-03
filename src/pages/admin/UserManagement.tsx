@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Search, Ban, DollarSign, CheckCircle } from 'lucide-react';
+import { Search, Ban, DollarSign, CheckCircle, Trash2 } from 'lucide-react';
 
 export default function UserManagement() {
   const [users, setUsers] = useState<any[]>([]);
@@ -10,6 +10,9 @@ export default function UserManagement() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<any>(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     fetchUsers(true);
@@ -88,6 +91,27 @@ export default function UserManagement() {
     }
   };
 
+  const confirmDelete = async () => {
+    if (!pendingDelete || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const res = await fetch(`/api/admin/users/${pendingDelete.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeleteError(data.error || 'The account could not be deleted.');
+        return;
+      }
+      setUsers((current) => current.filter((user) => user.id !== pendingDelete.id));
+      if (selectedUser?.id === pendingDelete.id) setIsModalOpen(false);
+      setPendingDelete(null);
+    } catch {
+      setDeleteError('The account could not be deleted.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const visibleUsers = users.filter((user) => {
     const haystack = `${user.fullName} ${user.email} ${user.country || ''}`.toLowerCase();
     return haystack.includes(query.trim().toLowerCase());
@@ -98,7 +122,7 @@ export default function UserManagement() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl text-white sm:text-3xl">Clients</h1>
-          <p className="mt-1 text-sm text-slate-400">Search, adjust balances, and suspend accounts.</p>
+          <p className="mt-1 text-sm text-slate-400">Search, adjust balances, suspend accounts, or remove a client.</p>
         </div>
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -181,6 +205,16 @@ export default function UserManagement() {
                     >
                       {user.status !== 'Suspended' ? <Ban className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
                     </button>
+                    {user.role !== 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => { setDeleteError(''); setPendingDelete(user); }}
+                        className="p-1.5 bg-red-500/10 text-red-400 rounded hover:bg-red-500/20 transition-colors"
+                        title={`Delete ${user.fullName}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -225,6 +259,36 @@ export default function UserManagement() {
               </button>
             </div>
           </motion.div>
+        </div>
+      )}
+
+      {pendingDelete && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-nexus-navy border border-white/10 rounded-xl p-6 w-full max-w-md" role="dialog" aria-labelledby="delete-account-title">
+            <h3 id="delete-account-title" className="text-xl font-bold text-white">Delete this account?</h3>
+            <p className="mt-3 text-sm text-slate-300">
+              {pendingDelete.fullName} ({pendingDelete.email}) will be removed, along with the balance, transactions, investments, and support messages. This cannot be undone.
+            </p>
+            {deleteError && <p className="mt-3 text-sm text-red-400" role="alert">{deleteError}</p>}
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                disabled={deleting}
+                className="px-4 py-2 bg-white/5 text-slate-300 rounded-lg hover:bg-white/10 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                className="px-4 py-2 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
+              >
+                {deleting ? 'Deleting…' : 'Delete account'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -1,4 +1,6 @@
 import express from 'express';
+import fs from 'fs';
+import path from 'path';
 import db from '../db.ts';
 import { authenticateToken } from './auth.ts';
 import { recordActivity } from '../utils/activity.ts';
@@ -141,6 +143,60 @@ router.post('/users/:id/status', authenticateToken, isAdmin, (req: any, res) => 
     res.json({ message: 'Status updated successfully', status });
   } catch (error) {
     res.status(500).json({ error: 'Failed to update status' });
+  }
+});
+
+function removeUpload(value: unknown) {
+  if (typeof value !== 'string' || !value.trim()) return;
+  const uploads = path.resolve(process.cwd(), 'uploads');
+  const file = path.resolve(uploads, path.basename(value));
+  if (file !== uploads && file.startsWith(`${uploads}${path.sep}`) && fs.existsSync(file)) {
+    fs.unlinkSync(file);
+  }
+}
+
+const deleteUserAccount = db.transaction((userId: number) => {
+  const documents = db.prepare('SELECT frontImage, backImage, selfieImage FROM kyc_documents WHERE userId = ?').all(userId) as Array<Record<string, string | null>>;
+  db.prepare('DELETE FROM ticket_messages WHERE senderId = ? OR ticketId IN (SELECT id FROM tickets WHERE userId = ?)').run(userId, userId);
+  db.prepare('DELETE FROM tickets WHERE userId = ?').run(userId);
+  db.prepare('DELETE FROM kyc_documents WHERE userId = ?').run(userId);
+  db.prepare('DELETE FROM investments WHERE userId = ?').run(userId);
+  db.prepare('DELETE FROM transactions WHERE userId = ?').run(userId);
+  db.prepare('DELETE FROM referrals WHERE referrerId = ? OR referredId = ?').run(userId, userId);
+  db.prepare('UPDATE users SET referrerId = NULL WHERE referrerId = ?').run(userId);
+  db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+  return documents;
+});
+
+router.delete('/users/:id', authenticateToken, isAdmin, (req: any, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Unknown account' });
+    }
+    if (id === req.user.id) {
+      return res.status(400).json({ error: 'You cannot delete the account you are signed in with.' });
+    }
+
+    const user = db.prepare('SELECT id, fullName, email, role FROM users WHERE id = ?').get(id) as { id: number; fullName: string; email: string; role: string } | undefined;
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    if (user.role === 'admin') {
+      return res.status(400).json({ error: 'An administrator account cannot be deleted from this screen.' });
+    }
+
+    const documents = deleteUserAccount(id);
+    for (const document of documents) {
+      removeUpload(document.frontImage);
+      removeUpload(document.backImage);
+      removeUpload(document.selfieImage);
+    }
+    recordActivity(req.user.id, 'Client deleted', `${user.fullName} · ${user.email}`);
+    res.json({ message: 'Account deleted' });
+  } catch (error) {
+    console.error('Delete user failed:', error);
+    res.status(500).json({ error: 'The account could not be deleted.' });
   }
 });
 
