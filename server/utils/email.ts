@@ -44,17 +44,24 @@ class Mailbox {
   private pending: Waiter[] = [];
   private generation = 0;
   private authenticated = false;
+  private connectedPort = 0;
   private tail: Promise<void> = Promise.resolve();
 
   warm() {
     return this.exclusive(() => this.ensure());
   }
 
+  port() {
+    return this.connectedPort;
+  }
+
   async send(to: string, subject: string, html: string) {
     try {
       return await this.exclusive(() => this.deliver(to, subject, html));
-    } catch {
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
       this.drop();
+      if (/timed out|did not greet|login failed|rejected|Invalid mailbox/.test(message)) throw error;
       return this.exclusive(() => this.deliver(to, subject, html));
     }
   }
@@ -82,12 +89,23 @@ class Mailbox {
 
   private async open() {
     if (this.socket) this.drop();
-    const generation = this.generation;
     const host = process.env.SMTP_HOST || '';
     const port = Number(process.env.SMTP_PORT) || 587;
     const secure = process.env.SMTP_SECURE === 'true' || port === 465;
     const { address } = await lookup(host, { family: 4 });
-    const socket = await this.dial(address, port, host, secure);
+    try {
+      await this.establish(address, port, host, secure, port === 465 ? 5000 : 12000);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (port !== 465 || !/timed out|ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|ECONNRESET/.test(message)) throw error;
+      console.error('Mailbox on port 465 did not answer. Trying port 587.');
+      await this.establish(address, 587, host, false, 20000);
+    }
+  }
+
+  private async establish(address: string, port: number, host: string, secure: boolean, dialTimeout: number) {
+    const generation = this.generation;
+    const socket = await this.dial(address, port, host, secure, dialTimeout);
     if (generation !== this.generation) {
       socket.destroy();
       throw new Error('Mailbox connection closed');
@@ -98,13 +116,14 @@ class Mailbox {
       await this.handshake(host, secure);
       if (generation !== this.generation) throw new Error('Mailbox connection closed');
       this.authenticated = true;
+      this.connectedPort = port;
     } catch (error) {
       this.drop();
       throw error;
     }
   }
 
-  private dial(address: string, port: number, host: string, secure: boolean) {
+  private dial(address: string, port: number, host: string, secure: boolean, dialTimeout: number) {
     return new Promise<net.Socket>((resolve, reject) => {
       const socket = secure
         ? tls.connect({ host: address, port, servername: host })
@@ -112,7 +131,7 @@ class Mailbox {
       const timeout = setTimeout(() => {
         socket.destroy();
         reject(new Error('Mailbox connection timed out'));
-      }, 8000);
+      }, dialTimeout);
       const fail = (error: Error) => {
         clearTimeout(timeout);
         reject(error);
@@ -128,16 +147,16 @@ class Mailbox {
   }
 
   private async handshake(host: string, secure: boolean) {
-    const greeting = await this.read();
+    const greeting = await this.read(15000);
     if (!greeting.code.startsWith('220')) throw new Error('Mailbox did not greet');
     this.write(`EHLO ${EHLO}\r\n`);
-    const hello = await this.read();
+    const hello = await this.read(15000);
     if (!hello.code.startsWith('250')) throw new Error('Mailbox rejected the session');
 
     if (!secure) {
       if (!/STARTTLS/i.test(hello.text)) throw new Error('Mailbox does not offer TLS');
       this.write('STARTTLS\r\n');
-      const ready = await this.read();
+      const ready = await this.read(15000);
       if (!ready.code.startsWith('220')) throw new Error('Mailbox rejected TLS');
       const plain = this.socket;
       if (!plain) throw new Error('Mailbox connection closed');
@@ -150,14 +169,14 @@ class Mailbox {
       this.socket = upgraded;
       this.attach(upgraded);
       this.write(`EHLO ${EHLO}\r\n`);
-      const secured = await this.read();
+      const secured = await this.read(15000);
       if (!secured.code.startsWith('250')) throw new Error('Mailbox rejected the session');
     }
 
     const user = process.env.SMTP_USER || '';
     const pass = process.env.SMTP_PASS || '';
     this.write(`AUTH PLAIN ${Buffer.from(`\0${user}\0${pass}`).toString('base64')}\r\n`);
-    const auth = await this.read();
+    const auth = await this.read(15000);
     if (auth.code !== '235') throw new Error('Mailbox login failed');
   }
 
@@ -264,6 +283,7 @@ class Mailbox {
     const socket = this.socket;
     this.socket = null;
     this.authenticated = false;
+    this.connectedPort = 0;
     this.generation += 1;
     this.buffer = '';
     const pending = this.pending.splice(0);
@@ -284,14 +304,25 @@ if (configured()) {
   timer.unref();
 }
 
-export function prepareMailbox() {
+let mailboxRetry: ReturnType<typeof setTimeout> | null = null;
+
+function warmMailbox() {
   if (!configured()) return Promise.resolve();
-  const port = Number(process.env.SMTP_PORT) || 587;
   return mailbox.warm().then(() => {
-    console.log(`Mailbox ready at ${process.env.SMTP_HOST}:${port}`);
+    console.log(`Mailbox ready at ${process.env.SMTP_HOST}:${mailbox.port()}`);
   }).catch((error: unknown) => {
     console.error('Mailbox login failed:', error instanceof Error ? error.message : error);
+    if (mailboxRetry) return;
+    mailboxRetry = setTimeout(() => {
+      mailboxRetry = null;
+      warmMailbox();
+    }, 20000);
+    mailboxRetry.unref?.();
   });
+}
+
+export function prepareMailbox() {
+  return warmMailbox();
 }
 
 export const sendEmail = async (to: string, subject: string, html: string) => {
