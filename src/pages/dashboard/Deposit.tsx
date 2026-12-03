@@ -6,7 +6,6 @@ import { PageHeader } from '../../components/ui';
 import { formatQuote, useLivePrices } from '../../lib/prices';
 
 export default function Deposit() {
-  const [selectedMethod, setSelectedMethod] = useState('crypto');
   const [selectedAsset, setSelectedAsset] = useState('BTC');
   const [amount, setAmount] = useState('');
   const [copied, setCopied] = useState(false);
@@ -15,19 +14,41 @@ export default function Deposit() {
   const [success, setSuccess] = useState('');
   const navigate = useNavigate();
 
+  const ethereumAddress = '0x6581F5e97D86Dd34d03F4283599b23912db5650d';
+
   const walletAddresses: Record<string, string> = {
-    BTC: 'bc1qc6h9x6cy7l6kar34cxwlpkwd3gjlukjzeqkh5g',
-    ETH: '0x3Ee713960D7821a33D089B24311Cb0b198FFA64b',
-    SOL: '7Ks9DWEYpq7oc8DdF2eVCsEQmRAsnCwJ2CqK92QZs81n',
-    USDT: '0x3Ee713960D7821a33D089B24311Cb0b198FFA64b' // Using ETH address for USDT (ERC20)
+    BTC: 'bc1qxjqtesuemp9tnz878h6504rsceel4nep50cjfr',
+    ETH: ethereumAddress,
+    SOL: 'DD2qENQ1GmgX7nfWeegS7cCESgYVe2WU7usmDwbsYSZh',
+    USDT_ERC20: ethereumAddress,
+    USDT_TRC20: 'TD6LvKfWT4pV9YoLdx3oZjFuXHRDYTi8WH',
+  };
+
+  const assetLabels: Record<string, string> = {
+    BTC: 'BTC',
+    ETH: 'ETH',
+    SOL: 'SOL',
+    USDT_ERC20: 'USDT ERC20',
+    USDT_TRC20: 'USDT TRC20',
+  };
+
+  const networks: Record<string, string> = {
+    BTC: 'Bitcoin',
+    ETH: 'Ethereum',
+    SOL: 'Solana',
+    USDT_ERC20: 'Ethereum',
+    USDT_TRC20: 'Tron',
   };
 
   const [paymentDetails, setPaymentDetails] = useState<any>(null);
   const { bySymbol } = useLivePrices();
 
+  const priceSymbolFor = (asset: string) => (asset.startsWith('USDT') ? 'USDT' : asset);
+
   const getCryptoPrice = (asset: string) => {
-    if (asset === 'USDT') return 1;
-    const price = bySymbol[asset]?.price;
+    const symbol = priceSymbolFor(asset);
+    if (symbol === 'USDT') return 1;
+    const price = bySymbol[symbol]?.price;
     return price && price > 0 ? price : null;
   };
 
@@ -48,16 +69,12 @@ export default function Deposit() {
 
     setIsLoading(true);
     try {
-      let cryptoAmount = amount;
-      let asset = selectedMethod === 'bank' ? 'USD' : selectedAsset;
-
-      if (selectedMethod === 'crypto') {
-        const price = getCryptoPrice(selectedAsset);
-        if (!price) {
-          throw new Error('The live price could not be loaded, so the crypto amount was not calculated.');
-        }
-        cryptoAmount = (Number(amount) / price).toFixed(8);
+      const asset = assetLabels[selectedAsset] || selectedAsset;
+      const price = getCryptoPrice(selectedAsset);
+      if (!price) {
+        throw new Error('The live price could not be loaded, so the crypto amount was not calculated.');
       }
+      const cryptoAmount = (Number(amount) / price).toFixed(8);
 
       const res = await fetch('/api/user/deposit', {
         method: 'POST',
@@ -74,27 +91,13 @@ export default function Deposit() {
       }
 
       setSuccess(`Deposit request submitted successfully! Transaction ID: ${data.txId}`);
-      
-      if (selectedMethod === 'crypto') {
-        setPaymentDetails({
-          type: 'crypto',
-          address: walletAddresses[selectedAsset] || walletAddresses['BTC'],
-          amount: cryptoAmount,
-          currency: selectedAsset
-        });
-      } else {
-        setPaymentDetails({
-          type: 'bank',
-          amount: amount,
-          currency: 'USD',
-          reference: data.txId,
-          bankName: 'NexusEdge Global Bank',
-          accountName: 'NexusEdge Holdings LLC',
-          accountNumber: '1234567890',
-          routingNumber: '098765432',
-          swiftCode: 'NEXUSUS33'
-        });
-      }
+      setPaymentDetails({
+        type: 'crypto',
+        address: walletAddresses[selectedAsset] || walletAddresses['BTC'],
+        amount: cryptoAmount,
+        currency: assetLabels[selectedAsset] || selectedAsset,
+        network: networks[selectedAsset] || ''
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Deposit request failed');
     } finally {
@@ -102,15 +105,16 @@ export default function Deposit() {
     }
   };
 
-  const selectedQuote = bySymbol[selectedAsset];
+  const priceSymbol = priceSymbolFor(selectedAsset);
+  const selectedQuote = bySymbol[priceSymbol];
   const usdAmount = Number(amount);
   const priceNote = !selectedQuote || selectedQuote.price <= 0
     ? 'Waiting for the live price…'
-    : `1 ${selectedAsset} = $${formatQuote(selectedQuote.price)}${Number.isFinite(usdAmount) && usdAmount > 0 ? ` · ${(usdAmount / selectedQuote.price).toFixed(8)} ${selectedAsset}` : ''}`;
+    : `1 ${priceSymbol} = $${formatQuote(selectedQuote.price)}${Number.isFinite(usdAmount) && usdAmount > 0 ? ` · ${(usdAmount / selectedQuote.price).toFixed(8)} ${priceSymbol}` : ''}`;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader title="Deposit" description="Choose a method, enter an amount, and generate payment instructions. The request stays pending until it is confirmed." />
+      <PageHeader title="Fund your account" description="Cryptocurrency is the funding method. Choose a coin and network, enter the amount, and review the instructions. The request stays pending until it is confirmed." />
 
       {error && (
         <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center gap-3 text-red-400">
@@ -133,33 +137,9 @@ export default function Deposit() {
           animate={{ opacity: 1, x: 0 }}
           className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-8 rounded-xl space-y-6"
         >
-          <h3 className="text-xl font-bold text-white mb-4">Select Payment Method</h3>
-          
-          <div className="flex gap-4 mb-6">
-            <button 
-              onClick={() => setSelectedMethod('crypto')}
-              className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
-                selectedMethod === 'crypto' 
-                  ? 'bg-nexus-blue text-white shadow-lg shadow-nexus-blue/20' 
-                  : 'bg-white/5 text-slate-400 hover:bg-white/10'
-              }`}
-            >
-              Cryptocurrency
-            </button>
-            <button 
-              onClick={() => setSelectedMethod('bank')}
-              className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
-                selectedMethod === 'bank' 
-                  ? 'bg-nexus-blue text-white shadow-lg shadow-nexus-blue/20' 
-                  : 'bg-white/5 text-slate-400 hover:bg-white/10'
-              }`}
-            >
-              Bank Transfer
-            </button>
-          </div>
+          <h3 className="text-xl font-bold text-white mb-4">Cryptocurrency</h3>
 
-          {selectedMethod === 'crypto' ? (
-            <div className="space-y-4">
+          <div className="space-y-4">
               <div>
                 <label className="block text-xs uppercase tracking-wider text-blue-300 mb-2">Select Asset</label>
                 <select 
@@ -169,7 +149,8 @@ export default function Deposit() {
                 >
                   <option value="BTC">Bitcoin (BTC)</option>
                   <option value="ETH">Ethereum (ETH)</option>
-                  <option value="USDT">Tether (USDT - TRC20)</option>
+                  <option value="USDT_ERC20">Tether (USDT - Ethereum ERC20)</option>
+                  <option value="USDT_TRC20">Tether (USDT - Tron TRC20)</option>
                   <option value="SOL">Solana (SOL)</option>
                 </select>
               </div>
@@ -183,38 +164,20 @@ export default function Deposit() {
                   className="w-full bg-nexus-dark border border-white/10 rounded-lg p-3 text-white focus:border-nexus-gold outline-none transition-colors"
                   placeholder="Enter amount"
                 />
-                {selectedAsset !== 'USDT' && (
-                  <p className="mt-2 text-sm text-[#3d3326]">{priceNote}</p>
+                {!selectedAsset.startsWith('USDT') && (
+                  <p className="mt-2 text-sm text-nexus-blue">{priceNote}</p>
                 )}
               </div>
 
               <div className="p-4 bg-nexus-blue/10 border border-nexus-blue/20 rounded-lg flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-nexus-blue shrink-0 mt-0.5" />
                 <p className="text-sm text-blue-200">
-                  Please ensure you are sending the correct asset to the correct network. Deposits are credited after 3 network confirmations.
+                  {selectedAsset === 'ETH' || selectedAsset === 'USDT_ERC20'
+                    ? 'ETH and USDT ERC20 use the Ethereum network and the same receiving address. Send only the asset you selected.'
+                    : 'Send this asset on the network named below. Deposits are credited after 3 network confirmations.'}
                 </p>
               </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-blue-300 mb-2">Amount (USD)</label>
-                <input 
-                  type="number" 
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="w-full bg-nexus-dark border border-white/10 rounded-lg p-3 text-white focus:border-nexus-gold outline-none transition-colors"
-                  placeholder="Enter amount"
-                />
-              </div>
-              <div className="p-4 bg-nexus-blue/10 border border-nexus-blue/20 rounded-lg flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-nexus-blue shrink-0 mt-0.5" />
-                <p className="text-sm text-blue-200">
-                  Bank transfers typically take 1-3 business days to process. Please include your reference number in the transfer description.
-                </p>
-              </div>
-            </div>
-          )}
+          </div>
         </motion.div>
 
         {/* Payment Details */}
@@ -224,7 +187,6 @@ export default function Deposit() {
           className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-8 rounded-xl flex flex-col justify-between"
         >
           {paymentDetails ? (
-            paymentDetails.type === 'crypto' ? (
               <div className="space-y-6">
                 <h3 className="text-xl font-bold text-white mb-6">Complete Your Payment</h3>
                 
@@ -237,6 +199,10 @@ export default function Deposit() {
                     </button>
                   </div>
                 </div>
+
+                {paymentDetails.network && (
+                  <p className="text-sm text-blue-200">Network: {paymentDetails.network}</p>
+                )}
 
                 <div>
                   <label className="block text-xs uppercase tracking-wider text-blue-300 mb-2">To Address</label>
@@ -268,63 +234,6 @@ export default function Deposit() {
                   Transaction Complete <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
-            ) : (
-              <div className="space-y-6">
-                <h3 className="text-xl font-bold text-white mb-6">Bank Transfer Details</h3>
-                
-                <div className="p-4 bg-nexus-blue/10 border border-nexus-blue/20 rounded-lg">
-                  <p className="text-sm text-blue-200 mb-1">Transfer exactly:</p>
-                  <p className="text-2xl font-bold text-white">${paymentDetails.amount} {paymentDetails.currency}</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs uppercase tracking-wider text-blue-300 mb-1">Bank Name</label>
-                    <p className="text-white font-medium">{paymentDetails.bankName}</p>
-                  </div>
-                  <div>
-                    <label className="block text-xs uppercase tracking-wider text-blue-300 mb-1">Account Name</label>
-                    <p className="text-white font-medium">{paymentDetails.accountName}</p>
-                  </div>
-                  <div>
-                    <label className="block text-xs uppercase tracking-wider text-blue-300 mb-1">Account Number</label>
-                    <div className="flex items-center justify-between bg-nexus-dark border border-white/10 rounded-lg p-3">
-                      <p className="text-white font-mono">{paymentDetails.accountNumber}</p>
-                      <button onClick={() => handleCopy(paymentDetails.accountNumber)} className="text-nexus-gold hover:text-white">
-                        <Copy className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs uppercase tracking-wider text-blue-300 mb-1">Routing Number</label>
-                      <p className="text-white font-mono">{paymentDetails.routingNumber}</p>
-                    </div>
-                    <div>
-                      <label className="block text-xs uppercase tracking-wider text-blue-300 mb-1">SWIFT Code</label>
-                      <p className="text-white font-mono">{paymentDetails.swiftCode}</p>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs uppercase tracking-wider text-nexus-gold mb-1">Reference Number (Required)</label>
-                    <div className="flex items-center justify-between bg-nexus-gold/10 border border-nexus-gold/30 rounded-lg p-3">
-                      <p className="text-nexus-gold font-mono font-bold">{paymentDetails.reference}</p>
-                      <button onClick={() => handleCopy(paymentDetails.reference)} className="text-nexus-gold hover:text-white">
-                        <Copy className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-1">You must include this reference number in your transfer description.</p>
-                  </div>
-                </div>
-
-                <button 
-                  onClick={() => navigate('/dashboard/history')}
-                  className="w-full py-4 bg-nexus-gold text-nexus-dark font-bold rounded-lg hover:bg-white transition-colors flex justify-center items-center gap-2 mt-6"
-                >
-                  I Have Made The Transfer <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            )
           ) : (
             <>
               <div className="text-center py-12">
@@ -332,7 +241,7 @@ export default function Deposit() {
                   <ArrowRight className="w-8 h-8 text-nexus-blue" />
                 </div>
                 <h3 className="text-xl font-bold text-white mb-2">Ready to Deposit</h3>
-                <p className="text-slate-400">Enter the amount and select your preferred method to generate payment details.</p>
+                <p className="text-slate-400">Enter the amount and choose the cryptocurrency to generate payment details.</p>
               </div>
 
               <div className="mt-8 pt-8 border-t border-white/10">

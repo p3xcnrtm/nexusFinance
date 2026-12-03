@@ -31,7 +31,7 @@ export default function History() {
   }, []);
 
   if (loading) {
-    return <div className="text-white">Loading transactions...</div>;
+    return <div className="text-sm text-slate-400">Synchronizing your financial activity...</div>;
   }
 
   // Filter transactions
@@ -66,8 +66,8 @@ export default function History() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Activity"
-        description="Every deposit, withdrawal, investment, and profit recorded on this account."
+        title="Your financial activity"
+        description="Funding, withdrawals, investments, and recorded results on this investment account."
         actions={
           <>
             <label className="sr-only" htmlFor="tx-search">Search transactions</label>
@@ -115,7 +115,7 @@ export default function History() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6}><Empty>No transactions match this view.</Empty></td>
+                  <td colSpan={6}><Empty>Your recent financial activity will appear here when available.</Empty></td>
                 </tr>
               )}
             </tbody>

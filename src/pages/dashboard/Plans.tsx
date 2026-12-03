@@ -111,8 +111,8 @@ export default function Plans() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Plans"
-        description="These are the plans currently offered. The stated ROI and term are what the investment request sends to your account."
+        title="Investment opportunities"
+        description="These are the opportunities currently offered. Review the terms shown here. The stated rate and term are what the investment request records on your account. Returns are not guaranteed."
       />
 
       {selectedPlan && (

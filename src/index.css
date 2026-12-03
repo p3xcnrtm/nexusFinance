@@ -1,22 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "IBM Plex Serif", Georgia, serif;
-  --font-serif: "IBM Plex Serif", Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-serif: "Plus Jakarta Sans", "Inter", sans-serif;
 
-  --color-nexus-dark: #f6f0e4;
-  --color-nexus-navy: #fffaf2;
-  --color-nexus-ink: #2c2416;
-  --color-nexus-gold: #b08a3e;
-  --color-nexus-gold-light: #e7d3a1;
-  --color-nexus-gold-dark: #7a5a1e;
-  --color-nexus-blue: #8c6230;
-  --color-nexus-line: #e3d3b4;
-  --color-nexus-muted: #7a6a52;
-  --color-nexus-success: #2f6b45;
-  --color-nexus-warning: #8a6420;
+  --color-nexus-dark: #f2f3f5;
+  --color-nexus-navy: #ffffff;
+  --color-nexus-ink: #101c30;
+  --color-nexus-gold: #c5a66a;
+  --color-nexus-gold-light: #e8d7b0;
+  --color-nexus-gold-dark: #7a6240;
+  --color-nexus-blue: #263a50;
+  --color-nexus-line: #e1e5eb;
+  --color-nexus-muted: #5c6b7c;
+  --color-nexus-success: #1f7a4d;
+  --color-nexus-warning: #8a7044;
   --color-nexus-danger: #9a4036;
 }
 
@@ -27,27 +27,36 @@
 
   body {
     @apply bg-nexus-dark font-sans antialiased;
-    color: #2c2416;
+    color: #101c30;
     font-feature-settings: "ss01" on;
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-display tracking-tight;
-    color: #2c2416;
+    color: #101c30;
   }
 
   ::selection {
-    background: #e7d3a1;
-    color: #2c2416;
+    background: #e8d7b0;
+    color: #101c30;
   }
 }
 
 :focus-visible {
-  outline: 2px solid #b08a3e;
+  outline: 2px solid #c5a66a;
   outline-offset: 2px;
 }
 
-/* Existing screens were written for a dark UI. These keep that markup readable on cream. */
+/* Existing screens were written with light-on-dark utility names. These keep that markup readable on platinum. */
+
+.ink-surface {
+  background: #101c30;
+  color: #ffffff;
+}
+
+.ink-surface a {
+  color: #e8d7b0;
+}
 .text-white,
 .text-slate-50,
 .text-slate-100,
@@ -55,7 +64,7 @@
 .text-blue-50,
 .hover\:text-white:hover,
 .group-hover\:text-white:hover {
-  color: #2c2416;
+  color: #101c30;
 }
 
 .text-slate-300,
@@ -64,23 +73,23 @@
 .text-blue-200,
 .text-blue-300,
 .hover\:text-slate-300:hover {
-  color: #3d3326;
+  color: #263a50;
 }
 
 .text-slate-500,
 .text-slate-600,
 .placeholder\:text-slate-600::placeholder {
-  color: #8a7860;
+  color: #5c6b7c;
 }
 
 .text-nexus-dark {
-  color: #2c2416;
+  color: #101c30;
 }
 
 .text-nexus-gold,
 .hover\:text-nexus-gold:hover,
 .group-hover\:text-nexus-gold:hover {
-  color: #7a5a1e;
+  color: #7a6240;
 }
 
 .text-emerald-400,
@@ -97,27 +106,27 @@
 .text-yellow-200,
 .text-yellow-400,
 .text-yellow-500 {
-  color: #7a5a1e;
+  color: #7a6240;
 }
 
 .border-white\/5,
 .border-white\/10,
 .border-white\/20,
 .divide-white\/5 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #e3d3b4;
+  border-color: #e1e5eb;
 }
 
 .bg-white\/5,
 .bg-white\/10,
 .hover\:bg-white\/5:hover,
 .hover\:bg-white\/10:hover {
-  background-color: rgba(176, 138, 62, 0.1);
+  background-color: rgba(16, 28, 48, 0.04);
 }
 
 .bg-black\/50,
 .bg-black\/60,
 .bg-black\/80 {
-  background-color: rgba(44, 36, 22, 0.46);
+  background-color: rgba(16, 28, 48, 0.46);
 }
 
 .num {
@@ -126,41 +135,42 @@
 }
 
 .glass-panel {
-  background: #fffaf2;
-  border: 1px solid #e3d3b4;
-  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e1e5eb;
+  border-radius: 12px;
   backdrop-filter: none;
 }
 
 .gold-gradient-text {
-  color: #7a5a1e;
+  color: #7a6240;
   background: none;
   -webkit-text-fill-color: currentColor;
 }
 
 .gold-gradient-bg {
-  background: #b08a3e;
+  background: #101c30;
 }
 
 .panel {
-  background: #fffaf2;
-  border: 1px solid #e3d3b4;
-  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e1e5eb;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 28, 48, 0.04), 0 12px 32px rgba(16, 28, 48, 0.04);
 }
 
 .field {
   width: 100%;
-  background: #fffaf2;
-  border: 1px solid #e3d3b4;
-  border-radius: 6px;
-  color: #2c2416;
+  background: #ffffff;
+  border: 1px solid #e1e5eb;
+  border-radius: 8px;
+  color: #101c30;
   padding: 0.7rem 0.85rem;
   font-size: 0.925rem;
   transition: border-color 120ms ease;
 }
 
 .field:focus {
-  border-color: #b08a3e;
+  border-color: #c5a66a;
   outline: none;
 }
 
@@ -170,7 +180,7 @@
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #7a6a52;
+  color: #5c6b7c;
 }
 
 .btn {
@@ -178,7 +188,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 0.7rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;
@@ -192,23 +202,33 @@
 }
 
 .btn-primary {
-  background: #b08a3e;
-  color: #fffaf2;
+  background: #101c30;
+  color: #ffffff;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #7a5a1e;
+  background: #263a50;
 }
 
 .btn-secondary {
-  background: transparent;
-  color: #2c2416;
-  border: 1px solid #d7c39a;
+  background: #ffffff;
+  color: #101c30;
+  border: 1px solid #d5dce4;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: #b08a3e;
-  color: #7a5a1e;
+  border-color: #c5a66a;
+  color: #101c30;
+}
+
+.btn-on-photo {
+  background: #c5a66a;
+  color: #101c30;
+}
+
+.btn-on-photo:hover:not(:disabled) {
+  background: #e8d7b0;
+  color: #101c30;
 }
 
 .btn-danger {
@@ -243,15 +263,15 @@
 }
 
 .alert-warning {
-  background: #f8f1df;
-  color: #7a5a1e;
-  border: 1px solid #e4d3a4;
+  background: #f8f4ea;
+  color: #7a6240;
+  border: 1px solid #e6d7b8;
 }
 
 .alert-info {
-  background: #f8f1df;
-  color: #6e5e48;
-  border: 1px solid #e4d3a4;
+  background: #f4f6f8;
+  color: #263a50;
+  border: 1px solid #e1e5eb;
 }
 
 .badge {
@@ -265,7 +285,7 @@
 }
 
 .badge-success { background: #e8f3ec; color: #2f6b45; }
-.badge-warning { background: #f8f1df; color: #7a5a1e; }
+.badge-warning { background: #f8f4ea; color: #7a6240; }
 .badge-danger { background: #f8ebe7; color: #9a4036; }
 .badge-neutral { background: #f3ead8; color: #6e5e48; }
 
@@ -282,13 +302,13 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #7a6a52;
-  border-bottom: 1px solid #e3d3b4;
+  color: #5c6b7c;
+  border-bottom: 1px solid #e1e5eb;
 }
 
 .data-table td {
   padding: 0.85rem 1rem;
-  border-bottom: 1px solid #efe4cf;
+  border-bottom: 1px solid #eef1f4;
   vertical-align: middle;
 }
 
@@ -302,7 +322,20 @@
 }
 
 .animate-marquee {
-  animation: marquee 40s linear infinite;
+  animation: marquee 42s linear infinite;
+}
+
+.price-tape:hover .animate-marquee,
+.price-tape:focus-within .animate-marquee {
+  animation-play-state: paused;
+}
+
+.tape-up {
+  background: #e8f3ec;
+}
+
+.tape-down {
+  background: #f8ebe7;
 }
 
 html,
@@ -319,6 +352,37 @@ img,
 video {
   max-width: 100%;
   height: auto;
+}
+
+.frame-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+.on-photo,
+.on-photo h1,
+.on-photo h2,
+.on-photo h3,
+.on-photo p,
+.on-photo dt,
+.on-photo dd {
+  color: #f4f1ea;
+}
+
+.on-photo .photo-muted {
+  color: rgba(244, 241, 234, 0.84);
+}
+
+.on-photo .photo-kicker {
+  color: #e8d7b0;
+}
+
+.photo-line {
+  border-color: rgba(244, 241, 234, 0.28);
 }
 
 input,
@@ -364,5 +428,14 @@ textarea {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .price-tape .animate-marquee {
+    animation: none !important;
+    transform: none;
+  }
+
+  .price-tape .animate-marquee > ul:not(:first-child) {
+    display: none;
   }
 }

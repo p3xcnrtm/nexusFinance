@@ -19,9 +19,9 @@ import { Brand } from '../components/ui';
 
 const menuItems = [
   { name: 'Overview', icon: LayoutDashboard, path: '/dashboard' },
-  { name: 'Investments', icon: PieChart, path: '/dashboard/portfolio' },
-  { name: 'Plans', icon: Wallet, path: '/dashboard/plans' },
-  { name: 'Deposit', icon: ArrowDownLeft, path: '/dashboard/deposit' },
+  { name: 'Portfolio', icon: PieChart, path: '/dashboard/portfolio' },
+  { name: 'Opportunities', icon: Wallet, path: '/dashboard/plans' },
+  { name: 'Funding', icon: ArrowDownLeft, path: '/dashboard/deposit' },
   { name: 'Withdraw', icon: ArrowUpRight, path: '/dashboard/withdraw' },
   { name: 'Activity', icon: History, path: '/dashboard/history' },
   { name: 'Referrals', icon: Users, path: '/dashboard/referral' },
@@ -97,7 +97,7 @@ export default function DashboardLayout() {
           <button aria-label="Open menu" onClick={() => setIsSidebarOpen(true)} className="grid h-11 w-11 place-items-center text-slate-300 md:hidden">
             <Menu className="h-5 w-5" />
           </button>
-          <p className="hidden text-xs uppercase tracking-[0.16em] text-slate-500 md:block">Client account</p>
+          <p className="hidden text-xs uppercase tracking-[0.16em] text-slate-500 md:block">Your investment account</p>
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0 text-right">
               <p className="truncate text-sm text-white">{userName}</p>

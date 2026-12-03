@@ -67,18 +67,18 @@ export default function Overview() {
   const funded = Number(dashboardData?.balance) > 0 || Number(dashboardData?.totalDeposits) > 0 || Number(portfolio?.totalValue) > 0;
 
   if (loading) {
-    return <p className="text-sm text-slate-400">Loading account…</p>;
+    return <p className="text-sm text-slate-400">Preparing your portfolio overview...</p>;
   }
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Overview"
-        description={`Signed in as ${user?.fullName || 'your account'}. Figures below come from your ledger.`}
+        title="Welcome back to Nexus Edge."
+        description={`Your financial overview, in perspective${user?.fullName ? ` — ${user.fullName}` : ''}. Figures below come from your investment account.`}
         actions={
           <>
-            <Link to="/dashboard/deposit" className="btn btn-primary"><ArrowDownLeft className="h-4 w-4" /> Deposit</Link>
-            <Link to="/dashboard/withdraw" className="btn btn-secondary"><ArrowUpRight className="h-4 w-4" /> Withdraw</Link>
+            <Link to="/dashboard/deposit" className="btn btn-primary"><ArrowDownLeft className="h-4 w-4" /> Fund your account</Link>
+            <Link to="/dashboard/withdraw" className="btn btn-secondary"><ArrowUpRight className="h-4 w-4" /> Request a withdrawal</Link>
           </>
         }
       />
@@ -86,48 +86,48 @@ export default function Overview() {
       {error && <Alert tone="error">{error}</Alert>}
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Available balance" value={`$${money(dashboardData?.balance)}`} hint="Spendable cash" />
-        <Metric label="Invested capital" value={`$${money(portfolio?.totalValue)}`} hint={`${portfolio?.activePlans?.length || 0} active plans`} />
+        <Metric label="Available capital" value={`$${money(dashboardData?.balance)}`} hint="Confirmed and available" />
+        <Metric label="Portfolio" value={`$${money(portfolio?.totalValue)}`} hint={`${portfolio?.activePlans?.length || 0} active opportunities`} />
         <Metric label="Deposits" value={`$${money(dashboardData?.totalDeposits)}`} hint="Completed" />
         <Metric label="Withdrawals" value={`$${money(dashboardData?.totalWithdrawals)}`} hint="Completed" />
       </section>
 
-      {funded ? (
-        <MarketChart />
-      ) : (
+      {!funded && (
         <section className="panel px-5 py-8 text-center">
-          <h2 className="text-lg">Nothing funded yet</h2>
+          <h2 className="text-lg">Your investment journey begins here</h2>
           <p className="mx-auto mt-2 max-w-lg text-sm text-slate-400">
-            Available balance, invested capital, and activity stay at $0.00 until a deposit is approved. The market chart appears after the account is funded.
+            Available capital stays at $0.00 until a funding request is confirmed. The chart below is a market view and does not change this account.
           </p>
-          <Link to="/dashboard/deposit" className="btn btn-primary mt-5">Deposit</Link>
+          <Link to="/dashboard/deposit" className="btn btn-primary mt-5">Fund your account</Link>
         </section>
       )}
+
+      <MarketChart />
 
       <section className="grid gap-4 lg:grid-cols-5">
         <div className="panel p-5 lg:col-span-3">
           <div className="mb-4 flex items-baseline justify-between gap-3">
-            <h2 className="text-lg">Account activity</h2>
+            <h2 className="text-lg">Recent account activity</h2>
             <p className="text-xs text-slate-500">From recorded transactions</p>
           </div>
           {activity.length > 0 ? (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={activity}>
-                  <CartesianGrid stroke="#e3d3b4" vertical={false} />
-                  <XAxis dataKey="name" stroke="#7a6a52" tick={{ fill: '#7a6a52', fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis stroke="#7a6a52" tick={{ fill: '#7a6a52', fontSize: 12 }} axisLine={false} tickLine={false} width={72} tickFormatter={(value) => `$${Number(value).toLocaleString()}`} />
+                  <CartesianGrid stroke="#e1e5eb" vertical={false} />
+                  <XAxis dataKey="name" stroke="#5c6b7c" tick={{ fill: '#5c6b7c', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis stroke="#5c6b7c" tick={{ fill: '#5c6b7c', fontSize: 12 }} axisLine={false} tickLine={false} width={72} tickFormatter={(value) => `$${Number(value).toLocaleString()}`} />
                   <Tooltip
-                    cursor={{ fill: 'rgba(176,138,62,0.08)' }}
-                    contentStyle={{ background: '#fffaf2', border: '1px solid #e3d3b4', borderRadius: 6, color: '#2c2416' }}
+                    cursor={{ fill: 'rgba(16,28,48,0.04)' }}
+                    contentStyle={{ background: '#ffffff', border: '1px solid #e1e5eb', borderRadius: 8, color: '#101c30' }}
                     formatter={(value: number) => [`$${money(value)}`, 'Net']}
                   />
-                  <Bar dataKey="value" fill="#b08a3e" radius={[2, 2, 0, 0]} />
+                  <Bar dataKey="value" fill="#101c30" radius={[2, 2, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <Empty>Activity appears here after your first deposit, investment, or withdrawal.</Empty>
+            <Empty>Your recent financial activity will appear here when available.</Empty>
           )}
         </div>
 
@@ -152,15 +152,15 @@ export default function Overview() {
               })}
             </ul>
           ) : (
-            <Empty>No invested capital yet. Open a plan when you are ready.</Empty>
+            <Empty>Your investment journey begins with understanding the opportunities available to you.</Empty>
           )}
-          <Link to="/dashboard/portfolio" className="mt-5 inline-block text-sm text-nexus-gold">View investments</Link>
+          <Link to="/dashboard/plans" className="mt-5 inline-block text-sm text-nexus-gold">Explore opportunities</Link>
         </div>
       </section>
 
       <section className="panel overflow-hidden">
         <div className="flex items-center justify-between px-4 py-4">
-          <h2 className="text-lg">Recent transactions</h2>
+          <h2 className="text-lg">Your financial activity</h2>
           <Link to="/dashboard/history" className="text-sm text-nexus-gold">Full history</Link>
         </div>
         <div className="overflow-x-auto">
@@ -184,7 +184,7 @@ export default function Overview() {
                   <td><span className={statusBadge(tx.status)}>{tx.status}</span></td>
                 </tr>
               )) : (
-                <tr><td colSpan={5}><Empty>No transactions yet.</Empty></td></tr>
+                <tr><td colSpan={5}><Empty>Your recent financial activity will appear here when available.</Empty></td></tr>
               )}
             </tbody>
           </table>

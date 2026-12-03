@@ -62,12 +62,15 @@ router.post('/register', async (req, res) => {
       <p>This OTP is valid for a short period. Do not share it with anyone.</p>
     `;
     const delivered = await sendEmail(email, 'Verify Your Nexus Edge Account', emailHtml);
+    if (!delivered) {
+      db.prepare('UPDATE users SET otp = NULL WHERE id = ?').run(created.lastInsertRowid);
+      return res.status(503).json({ error: 'The account was created, but the verification email could not be sent. Sign in to request a new code.' });
+    }
 
     res.status(201).json({
-      message: delivered ? 'OTP sent to email' : 'Account created',
+      message: 'OTP sent to email',
       email,
       requireOtp: true,
-      ...(delivered ? {} : { code: otp }),
     });
   } catch (error) {
     console.error('Registration error:', error);
@@ -147,6 +150,9 @@ router.post('/login', async (req, res) => {
         <h1 style="font-size: 32px; letter-spacing: 5px; color: #F2A900;">${otp}</h1>
       `;
       const delivered = await sendEmail(user.email, 'Verify Your Nexus Edge Account', emailHtml);
+      if (!delivered) {
+        return res.status(503).json({ error: 'We could not send the verification email. Try again shortly.' });
+      }
       db.prepare('UPDATE users SET otp = ? WHERE id = ?').run(otp, user.id);
       recordActivity(user.id, 'Sign-in held for verification', user.email);
 
@@ -154,7 +160,6 @@ router.post('/login', async (req, res) => {
         error: 'Account not verified',
         requireOtp: true,
         email: user.email,
-        ...(delivered ? {} : { code: otp }),
       });
     }
 

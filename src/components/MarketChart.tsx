@@ -14,9 +14,12 @@ type Trade = {
 };
 
 const MARKETS = [
-  { symbol: 'BTC', label: 'Bitcoin' },
-  { symbol: 'ETH', label: 'Ethereum' },
-  { symbol: 'SOL', label: 'Solana' },
+  { symbol: 'BTC', label: 'Bitcoin', pair: 'BTC/USD' },
+  { symbol: 'ETH', label: 'Ethereum', pair: 'ETH/USD' },
+  { symbol: 'SOL', label: 'Solana', pair: 'SOL/USD' },
+  { symbol: 'XAU', label: 'XAU/USD', pair: 'XAU/USD' },
+  { symbol: 'GBP', label: 'GBP/USD', pair: 'GBP/USD' },
+  { symbol: 'JPY', label: 'JPY/USD', pair: 'JPY/USD' },
 ];
 
 const RANGES = [
@@ -27,9 +30,10 @@ const RANGES = [
 ];
 
 function money(price: number) {
+  const digits = price >= 100 ? 2 : price >= 1 ? 4 : 6;
   return price.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: price >= 100 ? 2 : 4,
+    minimumFractionDigits: Math.min(2, digits),
+    maximumFractionDigits: digits,
   });
 }
 
@@ -61,7 +65,7 @@ function clock(time: number, granularity: number) {
 function CandleChart({ candles, granularity }: { candles: Candle[]; granularity: number }) {
   const width = 860;
   const height = 380;
-  const pad = { left: 12, right: 78, top: 16, bottom: 28 };
+  const pad = { left: 12, right: 96, top: 16, bottom: 28 };
   const plotWidth = width - pad.left - pad.right;
   const plotHeight = height - pad.top - pad.bottom;
   const max = Math.max(...candles.map((candle) => candle.high));
@@ -81,16 +85,16 @@ function CandleChart({ candles, granularity }: { candles: Candle[]; granularity:
         const line = y(price);
         return (
           <g key={step}>
-            <line x1={pad.left} x2={width - pad.right} y1={line} y2={line} stroke="#e3d3b4" />
-            <text x={width - pad.right + 8} y={line + 4} fill="#7a6a52" fontSize="12">
+            <line x1={pad.left} x2={width - pad.right} y1={line} y2={line} stroke="#e1e5eb" />
+            <text x={width - pad.right + 8} y={line + 4} fill="#5c6b7c" fontSize="12">
               {money(price)}
             </text>
           </g>
         );
       })}
-      <line x1={pad.left} x2={width - pad.right} y1={y(last.close)} y2={y(last.close)} stroke="#7a5a1e" strokeDasharray="4 4" />
-      <rect x={width - pad.right + 4} y={y(last.close) - 9} width={70} height={18} fill="#7a5a1e" />
-      <text x={width - pad.right + 8} y={y(last.close) + 4} fill="#fffaf2" fontSize="11">
+      <line x1={pad.left} x2={width - pad.right} y1={y(last.close)} y2={y(last.close)} stroke="#101c30" strokeDasharray="4 4" />
+      <rect x={width - pad.right + 4} y={y(last.close) - 9} width={88} height={18} fill="#101c30" />
+      <text x={width - pad.right + 8} y={y(last.close) + 4} fill="#ffffff" fontSize="11">
         {money(last.close)}
       </text>
       {candles.map((candle, index) => {
@@ -107,7 +111,7 @@ function CandleChart({ candles, granularity }: { candles: Candle[]; granularity:
         );
       })}
       {stamps.map((index) => (
-        <text key={index} x={pad.left + index * slot} y={height - 8} fill="#7a6a52" fontSize="11">
+        <text key={index} x={pad.left + index * slot} y={height - 8} fill="#5c6b7c" fontSize="11">
           {clock(candles[index].time, granularity)}
         </text>
       ))}
@@ -183,6 +187,7 @@ export default function MarketChart() {
     };
   }, [symbol, granularity]);
 
+  const market = MARKETS.find((item) => item.symbol === symbol) ?? MARKETS[0];
   const last = candles[candles.length - 1];
   const first = candles[0];
   const change = last && first ? ((last.close - first.open) / first.open) * 100 : 0;
@@ -195,7 +200,7 @@ export default function MarketChart() {
           <h2 className="text-lg">Market</h2>
           <p className="mt-1 text-xs text-slate-500">
             {last
-              ? `${symbol}-USD $${money(last.close)} ${change >= 0 ? '+' : ''}${change.toFixed(2)}% on this window. ${age === null ? 'Waiting for the latest trade.' : `Live, last trade ${age}s ago.`} This chart does not place orders.`
+              ? `${market.pair} $${money(last.close)} ${change >= 0 ? '+' : ''}${change.toFixed(2)}% on this window. ${age === null ? 'Waiting for the latest trade.' : `Live, last trade ${age}s ago.`} This chart does not place orders.`
               : 'Loading the latest trades. This chart does not place orders or change your balance.'}
           </p>
         </div>

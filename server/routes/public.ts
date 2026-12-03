@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import db from '../db.ts';
+import { sendEmail } from '../utils/email.ts';
 
 const router = Router();
 
@@ -9,7 +10,10 @@ const MARKET = [
   { id: 'solana', paprika: 'sol-solana', symbol: 'SOL', name: 'Solana' },
 ];
 
-let priceCache: { at: number; quotes: { symbol: string; name: string; price: number; change: number }[] } | null = null;
+type SpotQuote = { symbol: string; name: string; price: number; change: number };
+
+let priceCache: { at: number; quotes: SpotQuote[] } | null = null;
+let fxCache: { at: number; quotes: SpotQuote[] } | null = null;
 
 async function loadCoinGecko() {
   const ids = MARKET.map((coin) => coin.id).join(',');
@@ -43,25 +47,57 @@ async function loadCoinPaprika() {
   return quotes;
 }
 
+async function loadFxSpots() {
+  const spots = await Promise.all(Object.entries(FX_PAIRS).map(async ([symbol, pair]) => {
+    try {
+      const response = await fetch(
+        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(pair.yahoo)}?interval=1d&range=5d`,
+        { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0' } }
+      );
+      if (!response.ok) throw new Error(`FX spot returned ${response.status}`);
+      const payload = await response.json() as {
+        chart?: { result?: Array<{ meta?: { regularMarketPrice?: number; chartPreviousClose?: number; previousClose?: number } }> | null };
+      };
+      const meta = payload.chart?.result?.[0]?.meta;
+      const raw = Number(meta?.regularMarketPrice);
+      const previousRaw = Number(meta?.chartPreviousClose ?? meta?.previousClose);
+      if (!Number.isFinite(raw) || raw <= 0) throw new Error(`Missing ${symbol} spot`);
+      const price = quotePrice(raw, pair.invert);
+      const previous = Number.isFinite(previousRaw) && previousRaw > 0 ? quotePrice(previousRaw, pair.invert) : 0;
+      const change = previous > 0 ? ((price - previous) / previous) * 100 : 0;
+      return { symbol, name: pair.name, price, change };
+    } catch (error) {
+      console.error(`FX spot ${symbol} failed:`, error instanceof Error ? error.message : error);
+      return null;
+    }
+  }));
+  return spots.filter((spot): spot is SpotQuote => spot !== null);
+}
+
 router.get('/prices', async (_req, res) => {
-  if (priceCache && Date.now() - priceCache.at < 10000) {
-    return res.json(priceCache.quotes);
-  }
+  const cryptoFresh = priceCache && Date.now() - priceCache.at < 10000;
+  const fxFresh = fxCache && Date.now() - fxCache.at < 20000;
 
   try {
-    let quotes;
-    try {
-      quotes = await loadCoinGecko();
-    } catch (error) {
-      console.error('CoinGecko price feed failed:', error instanceof Error ? error.message : error);
-      quotes = await loadCoinPaprika();
+    if (!cryptoFresh) {
+      let quotes;
+      try {
+        quotes = await loadCoinGecko();
+      } catch (error) {
+        console.error('CoinGecko price feed failed:', error instanceof Error ? error.message : error);
+        quotes = await loadCoinPaprika();
+      }
+      priceCache = { at: Date.now(), quotes };
     }
-    priceCache = { at: Date.now(), quotes };
+    if (!fxFresh) {
+      fxCache = { at: Date.now(), quotes: await loadFxSpots() };
+    }
     res.set('Cache-Control', 'no-store');
-    res.json(quotes);
+    res.json([...(priceCache?.quotes || []), ...(fxCache?.quotes || [])]);
   } catch (error) {
     console.error('Live price feed failed:', error instanceof Error ? error.message : error);
-    if (priceCache) return res.json(priceCache.quotes);
+    const quotes = [...(priceCache?.quotes || []), ...(fxCache?.quotes || [])];
+    if (quotes.length) return res.json(quotes);
     res.status(502).json({ error: 'Live prices are unavailable' });
   }
 });
@@ -71,6 +107,67 @@ const CANDLE_PRODUCTS: Record<string, string> = {
   ETH: 'ETH-USD',
   SOL: 'SOL-USD',
 };
+
+const FX_PAIRS: Record<string, { yahoo: string; invert: boolean; name: string }> = {
+  XAU: { yahoo: 'GC=F', invert: false, name: 'XAU/USD' },
+  GBP: { yahoo: 'GBPUSD=X', invert: false, name: 'GBP/USD' },
+  JPY: { yahoo: 'JPY=X', invert: true, name: 'JPY/USD' },
+};
+
+const FX_WINDOWS: Record<number, { interval: string; range: string }> = {
+  60: { interval: '1m', range: '1d' },
+  900: { interval: '15m', range: '5d' },
+  3600: { interval: '1h', range: '1mo' },
+  86400: { interval: '1d', range: '6mo' },
+};
+
+type FxCandle = { time: number; open: number; high: number; low: number; close: number; volume: number };
+
+function quotePrice(price: number, invert: boolean) {
+  return invert ? 1 / price : price;
+}
+
+async function loadFxChart(symbol: string, granularity: number) {
+  const pair = FX_PAIRS[symbol];
+  const window = FX_WINDOWS[granularity];
+  const response = await fetch(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(pair.yahoo)}?interval=${window.interval}&range=${window.range}`,
+    { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0' } }
+  );
+  if (!response.ok) throw new Error(`FX feed returned ${response.status}`);
+  const payload = await response.json() as {
+    chart?: {
+      result?: Array<{
+        timestamp?: number[];
+        meta?: { regularMarketPrice?: number; regularMarketTime?: number };
+        indicators?: { quote?: Array<{ open?: Array<number | null>; high?: Array<number | null>; low?: Array<number | null>; close?: Array<number | null> }> };
+      }> | null;
+    };
+  };
+  const result = payload.chart?.result?.[0];
+  const quote = result?.indicators?.quote?.[0];
+  if (!result?.timestamp || !quote) throw new Error(`Missing ${symbol} candles`);
+  const candles: FxCandle[] = [];
+  for (let i = 0; i < result.timestamp.length; i += 1) {
+    const open = quote.open?.[i];
+    const high = quote.high?.[i];
+    const low = quote.low?.[i];
+    const close = quote.close?.[i];
+    if (open == null || high == null || low == null || close == null) continue;
+    if (![open, high, low, close].every((value) => Number.isFinite(value) && value > 0)) continue;
+    candles.push(pair.invert
+      ? { time: result.timestamp[i], open: 1 / open, high: 1 / Math.min(low, high), low: 1 / Math.max(low, high), close: 1 / close, volume: 0 }
+      : { time: result.timestamp[i], open, high, low, close, volume: 0 });
+  }
+  const printed = candles.slice(-96);
+  const spot = Number(result.meta?.regularMarketPrice);
+  const spotTime = Number(result.meta?.regularMarketTime);
+  return {
+    candles: printed,
+    price: Number.isFinite(spot) && spot > 0 ? quotePrice(spot, pair.invert) : printed.at(-1)?.close,
+    time: Number.isFinite(spotTime) && spotTime > 0 ? new Date(spotTime * 1000).toISOString() : null,
+  };
+}
 const CANDLE_GRANULARITY = new Set([60, 900, 3600, 86400]);
 const candleCache = new Map<string, { at: number; candles: { time: number; open: number; high: number; low: number; close: number; volume: number }[] }>();
 
@@ -78,8 +175,32 @@ router.get('/candles', async (req, res) => {
   const symbol = String(req.query.symbol || 'BTC').toUpperCase();
   const granularity = Number(req.query.granularity) || 3600;
   const product = CANDLE_PRODUCTS[symbol];
-  if (!product || !CANDLE_GRANULARITY.has(granularity)) {
+  const fx = FX_PAIRS[symbol];
+  if ((!product && !fx) || !CANDLE_GRANULARITY.has(granularity)) {
     return res.status(400).json({ error: 'Unknown market' });
+  }
+
+  if (fx) {
+    const key = `${symbol}:${granularity}`;
+    const cached = candleCache.get(key);
+    if (cached && Date.now() - cached.at < 20000) {
+      res.set('Cache-Control', 'no-store');
+      return res.json({ symbol, granularity, candles: cached.candles });
+    }
+    try {
+      const chart = await loadFxChart(symbol, granularity);
+      if (!chart.candles.length) throw new Error(`Missing ${symbol} candles`);
+      candleCache.set(key, { at: Date.now(), candles: chart.candles });
+      res.set('Cache-Control', 'no-store');
+      return res.json({ symbol, granularity, candles: chart.candles });
+    } catch (error) {
+      console.error('FX candle feed failed:', error instanceof Error ? error.message : error);
+      if (cached) {
+        res.set('Cache-Control', 'no-store');
+        return res.json({ symbol, granularity, candles: cached.candles });
+      }
+      return res.status(502).json({ error: 'Live candles are unavailable' });
+    }
   }
 
   const key = `${symbol}:${granularity}`;
@@ -118,7 +239,31 @@ const tickerCache = new Map<string, { at: number; price: number; time: string; t
 router.get('/ticker', async (req, res) => {
   const symbol = String(req.query.symbol || 'BTC').toUpperCase();
   const product = CANDLE_PRODUCTS[symbol];
-  if (!product) return res.status(400).json({ error: 'Unknown market' });
+  const fx = FX_PAIRS[symbol];
+  if (!product && !fx) return res.status(400).json({ error: 'Unknown market' });
+
+  if (fx) {
+    const cached = tickerCache.get(symbol);
+    if (cached && Date.now() - cached.at < 8000) {
+      res.set('Cache-Control', 'no-store');
+      return res.json({ symbol, price: cached.price, time: cached.time, tradeId: cached.tradeId });
+    }
+    try {
+      const chart = await loadFxChart(symbol, 60);
+      if (!chart.price || !chart.time) throw new Error(`Missing ${symbol} quote`);
+      const quote = { at: Date.now(), price: chart.price, time: chart.time, tradeId: 0 };
+      tickerCache.set(symbol, quote);
+      res.set('Cache-Control', 'no-store');
+      return res.json({ symbol, price: quote.price, time: quote.time, tradeId: quote.tradeId });
+    } catch (error) {
+      console.error('FX ticker failed:', error instanceof Error ? error.message : error);
+      if (cached) {
+        res.set('Cache-Control', 'no-store');
+        return res.json({ symbol, price: cached.price, time: cached.time, tradeId: cached.tradeId });
+      }
+      return res.status(502).json({ error: 'Live price is unavailable' });
+    }
+  }
 
   const cached = tickerCache.get(symbol);
   if (cached && Date.now() - cached.at < 1000) {
@@ -149,7 +294,13 @@ router.get('/ticker', async (req, res) => {
 });
 
 // Submit Enquiry
-router.post('/contact', (req, res) => {
+const escapeHtml = (value: unknown) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
+
+router.post('/contact', async (req, res) => {
   const { firstName, lastName, email, interest, message } = req.body;
 
   if (!firstName || !lastName || !email || !interest || !message) {
@@ -163,7 +314,18 @@ router.post('/contact', (req, res) => {
     `);
     
     stmt.run(firstName, lastName, email, interest, message);
-    
+    const inbox = process.env.ENQUIRY_INBOX || 'info@NexusEdgeFinance.com';
+    const delivered = await sendEmail(
+      inbox,
+      `Enquiry from ${firstName} ${lastName}`,
+      `<p><strong>From:</strong> ${escapeHtml(firstName)} ${escapeHtml(lastName)} &lt;${escapeHtml(email)}&gt;</p>
+       <p><strong>Interest:</strong> ${escapeHtml(interest)}</p>
+       <p>${escapeHtml(message)}</p>`
+    );
+    if (!delivered) {
+      console.error(`Enquiry from ${email} was saved, but the notification to ${inbox} was not sent.`);
+    }
+
     res.status(201).json({ message: 'Enquiry submitted successfully' });
   } catch (error) {
     console.error('Contact error:', error);

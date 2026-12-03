@@ -5,7 +5,7 @@ import { ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatChange, formatQuote, useLivePrices } from '../../lib/prices';
 
-const COLORS = ['#B08A3E', '#7A5A1E', '#E7D3A1', '#8C6230'];
+const COLORS = ['#101C30', '#C5A66A', '#263A50', '#E8D7B0'];
 
 const formatAllocation: TooltipProps<number, string>['formatter'] = (value) => {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -53,22 +53,22 @@ export default function Portfolio() {
   });
 
   if (isLoading) {
-    return <div className="text-white text-center py-12">Loading portfolio...</div>;
+    return <div className="py-12 text-center text-sm text-slate-400">Retrieving investment information...</div>;
   }
 
   const { totalValue = 0, activePlans = [], assetAllocation = [] } = portfolioData || {};
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold text-white mb-6">My Investments</h1>
+      <h1 className="text-3xl font-bold text-white mb-6">Your portfolio at a glance</h1>
 
       {totalValue > 0 && (
         <div className="grid gap-3 sm:grid-cols-3">
-          {(quotes.length ? quotes : []).map((quote) => (
-            <div key={quote.symbol} className="bg-[#fffaf2] border border-[#e3d3b4] rounded-xl p-4">
-              <p className="text-xs uppercase tracking-wider text-[#7a6a52]">{quote.name}</p>
-              <p className="mt-1 text-2xl font-bold text-[#2c2416]">{quote.price ? `$${formatQuote(quote.price)}` : '—'}</p>
-              <p className={`text-sm ${quote.change > 0 ? 'text-emerald-400' : quote.change < 0 ? 'text-red-400' : 'text-[#7a6a52]'}`}>
+          {(quotes.length ? quotes.filter((quote) => ['BTC', 'ETH', 'SOL'].includes(quote.symbol)) : []).map((quote) => (
+            <div key={quote.symbol} className="bg-white border border-[#e1e5eb] rounded-xl p-4">
+              <p className="text-xs uppercase tracking-wider text-[#5c6b7c]">{quote.name}</p>
+              <p className="mt-1 text-2xl font-bold text-[#101c30]">{quote.price ? `$${formatQuote(quote.price)}` : '—'}</p>
+              <p className={`text-sm ${quote.change > 0 ? 'text-emerald-400' : quote.change < 0 ? 'text-red-400' : 'text-[#5c6b7c]'}`}>
                 {quote.price ? formatChange(quote.change) : 'Live price loading'}
               </p>
             </div>
@@ -103,8 +103,8 @@ export default function Portfolio() {
                     ))}
                   </Pie>
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#fffaf2', borderColor: '#e3d3b4', borderRadius: '8px' }}
-                    itemStyle={{ color: '#2c2416' }}
+                    contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e1e5eb', borderRadius: '8px' }}
+                    itemStyle={{ color: '#101c30' }}
                     formatter={formatAllocation}
                   />
                   <Legend />

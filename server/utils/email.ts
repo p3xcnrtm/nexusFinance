@@ -3,14 +3,15 @@ import nodemailer from 'nodemailer';
 let smtp: nodemailer.Transporter | null = null;
 let missingSmtpLogged = false;
 
-function smtpTransport() {
+async function smtpTransport() {
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
   if (!smtp) {
     const port = Number(process.env.SMTP_PORT) || 587;
-    smtp = nodemailer.createTransport({
+    const transport = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port,
       secure: process.env.SMTP_SECURE === 'true' || port === 465,
+      requireTLS: port === 587,
       connectionTimeout: 8000,
       greetingTimeout: 8000,
       socketTimeout: 10000,
@@ -19,13 +20,20 @@ function smtpTransport() {
         pass: process.env.SMTP_PASS,
       },
     });
-    console.log(`OTP mail will be sent through ${process.env.SMTP_HOST}:${port}`);
+    try {
+      await transport.verify();
+      smtp = transport;
+      console.log(`Mailbox ready at ${process.env.SMTP_HOST}:${port}`);
+    } catch (error) {
+      console.error('Mailbox login failed:', error instanceof Error ? error.message : error);
+      return null;
+    }
   }
   return smtp;
 }
 
 export const sendEmail = async (to: string, subject: string, html: string) => {
-  const configured = smtpTransport();
+  const configured = await smtpTransport();
   if (!configured) {
     if (!missingSmtpLogged) {
       console.error('Verification email was not sent. Set SMTP_HOST, SMTP_USER, SMTP_PASS, and SMTP_FROM.');

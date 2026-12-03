@@ -78,7 +78,7 @@ export default function Withdraw() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader title="Withdraw" description="Requests are reviewed before funds leave the account. The address cannot be corrected after approval." />
+      <PageHeader title="Request a withdrawal" description="Requests are reviewed before funds leave the account. The address cannot be corrected after approval." />
 
       {error && <Alert tone="error"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</Alert>}
       {success && <Alert tone="success"><CheckCircle className="mt-0.5 h-4 w-4 shrink-0" />{success}</Alert>}

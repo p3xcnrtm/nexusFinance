@@ -79,13 +79,19 @@ export function AuthFrame({
       <aside className="hidden border-r border-nexus-line lg:flex lg:flex-col lg:justify-between lg:p-12">
         <Brand />
         <div className="max-w-md">
-          <p className="text-xs uppercase tracking-[0.18em] text-nexus-gold">{kicker}</p>
-          <p className="mt-4 font-display text-4xl leading-tight text-white">Capital, stated plainly.</p>
-          <p className="mt-4 text-sm leading-relaxed text-slate-400">
-            Balances, plans, and transfers stay on one record. Nothing on this screen is decorative.
-          </p>
+          <figure className="relative mb-8 aspect-[4/3] overflow-hidden rounded-xl">
+            <img src="/photos/chart-screen.jpg" alt="A monitor showing a candlestick trading chart" className="frame-photo" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#101c30] via-[#101c30]/55 to-transparent" />
+            <div className="on-photo absolute inset-x-0 bottom-0 z-[1] p-5">
+              <p className="photo-kicker text-xs uppercase tracking-[0.18em]">{kicker}</p>
+              <p className="mt-3 font-display text-3xl leading-tight">Capital. Connected to opportunity.</p>
+              <p className="photo-muted mt-3 text-sm leading-relaxed">
+                Your portfolio, investment activity, and account information, brought together in one place.
+              </p>
+            </div>
+          </figure>
         </div>
-        <p className="text-xs text-slate-500">Nexus Edge · Private client access</p>
+        <p className="text-xs text-slate-500">Nexus Edge · Your investment account</p>
       </aside>
       <main className="flex items-center justify-center px-5 py-10">
         <div className="w-full max-w-xl">
