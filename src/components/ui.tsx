@@ -93,7 +93,7 @@ export function AuthFrame({
         </div>
         <p className="text-xs text-slate-500">Nexus Edge · Your investment account</p>
       </aside>
-      <main className="flex items-center justify-center px-5 py-10">
+      <main className="flex items-center justify-center px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
         <div className="w-full max-w-xl">
           <div className="mb-8 lg:hidden"><Brand /></div>
           <h1 className="text-3xl text-white">{title}</h1>

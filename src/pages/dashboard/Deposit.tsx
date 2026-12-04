@@ -135,7 +135,7 @@ export default function Deposit() {
         <motion.div 
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
-          className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-8 rounded-xl space-y-6"
+          className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-4 sm:p-8 rounded-xl space-y-6"
         >
           <h3 className="text-xl font-bold text-white mb-4">Cryptocurrency</h3>
 
@@ -184,7 +184,7 @@ export default function Deposit() {
         <motion.div 
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
-          className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-8 rounded-xl flex flex-col justify-between"
+          className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-4 sm:p-8 rounded-xl flex flex-col justify-between"
         >
           {paymentDetails ? (
               <div className="space-y-6">

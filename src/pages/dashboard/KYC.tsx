@@ -42,7 +42,7 @@ export default function KYC() {
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-8 rounded-xl"
+        className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 p-4 sm:p-8 rounded-xl"
       >
         {step === 1 && (
           <div className="space-y-6">

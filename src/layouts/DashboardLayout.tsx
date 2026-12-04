@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -29,8 +29,21 @@ const menuItems = [
   { name: 'Support', icon: LifeBuoy, path: '/dashboard/support' },
 ];
 
+function useNarrowScreen() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)');
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return narrow;
+}
+
 export default function DashboardLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const narrow = useNarrowScreen();
   const location = useLocation();
   const { user, logout } = useAuth();
   const userName = user?.fullName || 'Investor';
@@ -53,6 +66,8 @@ export default function DashboardLayout() {
       )}
 
       <aside
+        inert={narrow && !isSidebarOpen ? true : undefined}
+        aria-hidden={narrow && !isSidebarOpen ? true : undefined}
         className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-nexus-line bg-nexus-navy transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -72,7 +87,7 @@ export default function DashboardLayout() {
                 to={item.path}
                 onClick={() => setIsSidebarOpen(false)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex items-center gap-3 border-l-2 px-3 py-2 text-sm ${
+                className={`flex min-h-11 items-center gap-3 border-l-2 px-3 py-2.5 text-sm ${
                   isActive
                     ? 'border-nexus-gold bg-white/[0.04] text-white'
                     : 'border-transparent text-slate-400 hover:bg-white/[0.03] hover:text-white'
@@ -93,7 +108,7 @@ export default function DashboardLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-nexus-line bg-nexus-dark/95 px-4 backdrop-blur md:px-8">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-nexus-line bg-nexus-dark/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur md:px-8">
           <button aria-label="Open menu" onClick={() => setIsSidebarOpen(true)} className="grid h-11 w-11 place-items-center text-slate-300 md:hidden">
             <Menu className="h-5 w-5" />
           </button>
@@ -108,7 +123,7 @@ export default function DashboardLayout() {
             </span>
           </div>
         </header>
-        <div className="flex-1 px-4 py-6 md:px-8 md:py-8">
+        <div className="flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:px-8 md:py-8">
           <div className="mx-auto w-full max-w-6xl">
             <Outlet />
           </div>

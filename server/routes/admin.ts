@@ -18,7 +18,7 @@ const isAdmin = (req: any, res: any, next: any) => {
 // Get all users
 router.get('/users', authenticateToken, isAdmin, (req: any, res) => {
   try {
-    const users = db.prepare("SELECT id, fullName, email, phone, country, role, balance, status, kycStatus, createdAt FROM users ORDER BY createdAt DESC").all();
+    const users = db.prepare("SELECT id, fullName, email, phone, country, role, balance, profit, status, kycStatus, createdAt FROM users ORDER BY createdAt DESC").all();
     res.json(users);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch users' });
@@ -56,6 +56,53 @@ router.post('/users/:id/balance', authenticateToken, isAdmin, (req: any, res) =>
     res.json({ message: 'Balance updated successfully', newBalance });
   } catch (error) {
     res.status(500).json({ error: 'Failed to update balance' });
+  }
+});
+
+const cents = (value: number) => Math.round(value * 100) / 100;
+
+const setUserProfit = db.transaction((userId: number, nextProfit: number, adminId: number) => {
+  const user = db.prepare('SELECT fullName, balance, profit FROM users WHERE id = ?').get(userId) as { fullName: string; balance: number; profit: number } | undefined;
+  if (!user) return { status: 404 as const, error: 'User not found' };
+
+  const previous = cents(Number(user.profit) || 0);
+  const profit = cents(nextProfit);
+  const delta = cents(profit - previous);
+  const balance = cents(Number(user.balance) + delta);
+  if (balance < 0) {
+    return { status: 400 as const, error: 'That profit is lower than the amount still available to withdraw.' };
+  }
+
+  db.prepare('UPDATE users SET profit = ?, balance = ? WHERE id = ?').run(profit, balance, userId);
+  if (delta !== 0) {
+    const txId = `PRF${Math.random().toString(36).slice(2, 11).toUpperCase()}`;
+    db.prepare(`
+      INSERT INTO transactions (id, userId, type, amount, asset, status)
+      VALUES (?, ?, 'profit', ?, 'USD', 'Completed')
+    `).run(txId, userId, delta);
+    recordActivity(adminId, 'Profit adjusted', `${user.fullName}: $${previous.toFixed(2)} to $${profit.toFixed(2)}`);
+  }
+
+  return { status: 200 as const, body: { message: 'Profit updated', profit, balance } };
+});
+
+router.post('/users/:id/profit', authenticateToken, isAdmin, (req: any, res) => {
+  try {
+    const id = Number(req.params.id);
+    const profit = Number(req.body.profit);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Unknown account' });
+    }
+    if (!Number.isFinite(profit) || profit < -1_000_000_000 || profit > 1_000_000_000) {
+      return res.status(400).json({ error: 'Enter a profit amount.' });
+    }
+
+    const result = setUserProfit(id, profit, req.user.id);
+    if (result.status !== 200) return res.status(result.status).json({ error: result.error });
+    res.json(result.body);
+  } catch (error) {
+    console.error('Update profit failed:', error);
+    res.status(500).json({ error: 'Failed to update profit' });
   }
 });
 

@@ -100,17 +100,17 @@ export default function History() {
               {currentTransactions.length > 0 ? (
                 currentTransactions.map((tx: any) => (
                   <tr key={tx.id}>
-                    <td className="num text-slate-400">{tx.id}</td>
-                    <td>
-                      <span className="flex items-center gap-2 capitalize text-white">
-                        {tx.type === 'deposit' || tx.type === 'profit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-400" /> : <ArrowUpRight className="h-4 w-4" />}
+                    <td className="num text-slate-400" data-label="Reference">{tx.id}</td>
+                    <td data-label="Type">
+                      <span className="flex items-center justify-end gap-2 capitalize text-white md:justify-start">
+                        {tx.type === 'deposit' || (tx.type === 'profit' && Number(tx.amount) >= 0) ? <ArrowDownLeft className="h-4 w-4 text-emerald-400" /> : <ArrowUpRight className="h-4 w-4" />}
                         {tx.type}
                       </span>
                     </td>
-                    <td className="text-slate-400">{new Date(tx.createdAt).toLocaleDateString()}</td>
-                    <td className="text-slate-300">{tx.asset || 'USD'}</td>
-                    <td className="num text-white">{tx.type === 'deposit' || tx.type === 'profit' ? '+' : '−'}${money(tx.amount)}</td>
-                    <td><span className={statusBadge(tx.status)}>{tx.status}</span></td>
+                    <td className="text-slate-400" data-label="Date">{new Date(tx.createdAt).toLocaleDateString()}</td>
+                    <td className="text-slate-300" data-label="Asset">{tx.asset || 'USD'}</td>
+                    <td className="num text-white" data-label="Amount">{tx.type === 'deposit' || (tx.type === 'profit' && Number(tx.amount) >= 0) ? '+' : '−'}${money(Math.abs(Number(tx.amount) || 0))}</td>
+                    <td data-label="Status"><span className={statusBadge(tx.status)}>{tx.status}</span></td>
                   </tr>
                 ))
               ) : (

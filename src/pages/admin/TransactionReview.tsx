@@ -167,14 +167,14 @@ export default function TransactionReview({
             <tbody>
               {decided.length > 0 ? decided.map((row) => (
                 <tr key={row.id}>
-                  <td>
+                  <td data-label="Client">
                     <div className="text-white">{row.userName}</div>
                     <div className="text-xs text-slate-500">{row.userEmail}</div>
                   </td>
-                  <td className="num text-slate-400">{row.id}</td>
-                  <td className="num text-white">${money(row.amount)}</td>
-                  <td className="text-slate-400">{new Date(row.createdAt).toLocaleDateString()}</td>
-                  <td><span className={statusBadge(row.status)}>{row.status}</span></td>
+                  <td className="num text-slate-400" data-label="Reference">{row.id}</td>
+                  <td className="num text-white" data-label="Amount">${money(row.amount)}</td>
+                  <td className="text-slate-400" data-label="When">{new Date(row.createdAt).toLocaleDateString()}</td>
+                  <td data-label="Status"><span className={statusBadge(row.status)}>{row.status}</span></td>
                 </tr>
               )) : (
                 <tr><td colSpan={5}><Empty>Decisions appear here after you approve or reject a request.</Empty></td></tr>

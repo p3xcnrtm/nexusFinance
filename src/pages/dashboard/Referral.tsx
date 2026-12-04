@@ -87,7 +87,7 @@ export default function Referral() {
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-gradient-to-r from-nexus-navy to-nexus-blue/20 border border-white/10 p-8 rounded-2xl relative overflow-hidden"
+        className="bg-gradient-to-r from-nexus-navy to-nexus-blue/20 border border-white/10 p-4 sm:p-8 rounded-2xl relative overflow-hidden"
       >
         <div className="absolute top-0 right-0 w-64 h-64 bg-nexus-gold/5 blur-[100px] rounded-full"></div>
         
@@ -97,16 +97,16 @@ export default function Referral() {
             <p className="text-sm text-blue-200">Share this link with your network to start earning.</p>
           </div>
           
-          <div className="flex w-full md:w-auto bg-nexus-dark border border-white/10 rounded-lg p-2 items-center">
+          <div className="flex w-full flex-col gap-2 bg-nexus-dark border border-white/10 rounded-lg p-2 sm:flex-row sm:items-center md:w-auto">
             <input 
               type="text" 
               readOnly 
               value={referralLink} 
-              className="bg-transparent text-slate-300 text-sm px-3 w-full md:w-80 outline-none"
+              className="min-w-0 bg-transparent text-slate-300 text-sm px-3 w-full md:w-80 outline-none"
             />
             <button 
               onClick={handleCopy}
-              className="bg-nexus-gold text-nexus-dark px-4 py-2 rounded-md font-bold text-sm hover:bg-white transition-colors flex items-center gap-2"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-nexus-gold px-4 py-3 text-sm font-bold text-nexus-dark hover:bg-white sm:w-auto"
             >
               {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               {copied ? 'Copied!' : 'Copy Link'}
@@ -118,7 +118,7 @@ export default function Referral() {
       <div className="mt-12">
         <h3 className="text-xl font-bold text-white mb-6">Referral History</h3>
         <div className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 rounded-xl overflow-hidden">
-          <table className="w-full text-left border-collapse">
+          <table className="data-table w-full text-left border-collapse">
             <thead>
               <tr className="bg-nexus-dark/50 text-slate-400 text-xs uppercase tracking-wider border-b border-white/10">
                 <th className="px-6 py-4 font-medium">User</th>
@@ -131,16 +131,16 @@ export default function Referral() {
               {referredUsers.length > 0 ? (
                 referredUsers.map((ref: any, i: number) => (
                   <tr key={i} className="hover:bg-white/5 transition-colors">
-                    <td className="px-6 py-4 text-white font-medium">{ref.fullName}</td>
-                    <td className="px-6 py-4 text-slate-400">{new Date(ref.createdAt).toLocaleDateString()}</td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 text-white font-medium" data-label="User">{ref.fullName}</td>
+                    <td className="px-6 py-4 text-slate-400" data-label="Joined">{new Date(ref.createdAt).toLocaleDateString()}</td>
+                    <td className="px-6 py-4" data-label="Status">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         ref.totalBonus > 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-yellow-500/10 text-yellow-400'
                       }`}>
                         {ref.totalBonus > 0 ? 'Active' : 'Pending Deposit'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right text-nexus-gold font-bold">${ref.totalBonus.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td className="px-6 py-4 text-right text-nexus-gold font-bold" data-label="Commission">${ref.totalBonus.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                   </tr>
                 ))
               ) : (

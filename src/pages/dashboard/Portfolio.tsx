@@ -172,7 +172,7 @@ export default function Portfolio() {
       >
         <h3 className="text-xl font-bold text-white mb-6">Your Assets</h3>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="data-table w-full text-left border-collapse">
             <thead>
               <tr className="text-slate-400 text-xs uppercase tracking-wider border-b border-white/10">
                 <th className="pb-3 font-medium">Asset</th>
@@ -190,19 +190,21 @@ export default function Portfolio() {
               )}
               {liveAssets.map((asset, i) => (
                 <tr key={i} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td className="py-4 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center font-bold text-xs text-white">
-                      {asset.symbol[0]}
-                    </div>
-                    <div>
-                      <p className="text-white font-bold">{asset.name}</p>
-                      <p className="text-xs text-slate-400">{asset.symbol}</p>
+                  <td className="py-4" data-label="Asset">
+                    <div className="flex items-center justify-end gap-3 md:justify-start">
+                      <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center font-bold text-xs text-white">
+                        {asset.symbol[0]}
+                      </div>
+                      <div>
+                        <p className="text-white font-bold">{asset.name}</p>
+                        <p className="text-xs text-slate-400">{asset.symbol}</p>
+                      </div>
                     </div>
                   </td>
-                  <td className="py-4 text-slate-300 font-mono">{asset.balance}</td>
-                  <td className="py-4 text-white font-bold">{asset.value}</td>
-                  <td className={`py-4 font-bold ${asset.change.startsWith('+') ? 'text-emerald-400' : asset.change.startsWith('-') ? 'text-red-400' : 'text-slate-400'}`}>{asset.change}</td>
-                  <td className="py-4 text-right">
+                  <td className="py-4 text-slate-300 font-mono" data-label="Balance">{asset.balance}</td>
+                  <td className="py-4 text-white font-bold" data-label="Value">{asset.value}</td>
+                  <td className={`py-4 font-bold ${asset.change.startsWith('+') ? 'text-emerald-400' : asset.change.startsWith('-') ? 'text-red-400' : 'text-slate-400'}`} data-label="24h">{asset.change}</td>
+                  <td className="py-4 text-right" data-label="Action">
                     <div className="flex justify-end gap-2">
                       <Link to="/dashboard/deposit" className="p-2 bg-nexus-blue/20 text-nexus-blue rounded-lg hover:bg-nexus-blue/30 transition-colors" title="Deposit">
                         <ArrowDownLeft className="w-4 h-4" />

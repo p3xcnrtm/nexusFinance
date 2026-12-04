@@ -14,7 +14,7 @@ const NOWPAYMENTS_API_URL = 'https://api.nowpayments.io/v1';
 router.get('/dashboard', authenticateToken, (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = db.prepare('SELECT balance, status, kycStatus FROM users WHERE id = ?').get(userId);
+    const user = db.prepare('SELECT balance, profit, status, kycStatus FROM users WHERE id = ?').get(userId) as { balance: number; profit: number; status: string; kycStatus: string } | undefined;
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -28,6 +28,7 @@ router.get('/dashboard', authenticateToken, (req: any, res) => {
 
     res.json({
       balance: user.balance,
+      profit: user.profit || 0,
       status: user.status,
       kycStatus: user.kycStatus,
       totalDeposits: totalDeposits.total || 0,

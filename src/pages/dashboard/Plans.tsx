@@ -7,7 +7,7 @@ import { PageHeader } from '../../components/ui';
 const PlanCard = ({ title, roi, duration, minInvest, features, recommended, onInvest }: any) => (
   <motion.div 
     whileHover={{ y: -2 }}
-    className={`relative p-8 rounded-2xl border ${recommended ? 'bg-nexus-navy border-nexus-gold shadow-2xl shadow-nexus-gold/10' : 'bg-nexus-navy/50 border-white/5'} transition-all flex flex-col`}
+    className={`relative p-4 sm:p-8 rounded-2xl border ${recommended ? 'bg-nexus-navy border-nexus-gold shadow-2xl shadow-nexus-gold/10' : 'bg-nexus-navy/50 border-white/5'} transition-all flex flex-col`}
   >
     {recommended && (
       <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-nexus-gold text-nexus-dark px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-lg">
@@ -119,7 +119,7 @@ export default function Plans() {
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-nexus-navy/80 backdrop-blur-md border border-nexus-gold p-8 rounded-2xl max-w-2xl mx-auto"
+          className="bg-nexus-navy/80 backdrop-blur-md border border-nexus-gold p-4 sm:p-8 rounded-2xl max-w-2xl mx-auto"
         >
           <div className="flex justify-between items-start mb-6">
             <div>

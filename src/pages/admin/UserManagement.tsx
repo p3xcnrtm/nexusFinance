@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Search, Ban, DollarSign, CheckCircle, Trash2 } from 'lucide-react';
+import { Search, Ban, DollarSign, CheckCircle, Trash2, TrendingUp } from 'lucide-react';
 
 export default function UserManagement() {
   const [users, setUsers] = useState<any[]>([]);
@@ -13,6 +13,10 @@ export default function UserManagement() {
   const [pendingDelete, setPendingDelete] = useState<any>(null);
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [profitUser, setProfitUser] = useState<any>(null);
+  const [editProfit, setEditProfit] = useState('');
+  const [profitError, setProfitError] = useState('');
+  const [savingProfit, setSavingProfit] = useState(false);
 
   useEffect(() => {
     fetchUsers(true);
@@ -42,6 +46,44 @@ export default function UserManagement() {
     setSelectedUser(user);
     setEditBalance(user.balance.toString());
     setIsModalOpen(true);
+  };
+
+  const openProfit = (user: any) => {
+    setProfitError('');
+    setProfitUser(user);
+    setEditProfit(Number(user.profit || 0).toFixed(2));
+  };
+
+  const saveProfit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!profitUser || savingProfit) return;
+    const next = Number(editProfit);
+    if (!Number.isFinite(next)) {
+      setProfitError('Enter the profit amount.');
+      return;
+    }
+    setSavingProfit(true);
+    setProfitError('');
+    try {
+      const res = await fetch(`/api/admin/users/${profitUser.id}/profit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profit: next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setProfitError(data.error || 'The profit could not be saved.');
+        return;
+      }
+      setUsers((current) => current.map((user) => (
+        user.id === profitUser.id ? { ...user, profit: data.profit, balance: data.balance } : user
+      )));
+      setProfitUser(null);
+    } catch {
+      setProfitError('The profit could not be saved.');
+    } finally {
+      setSavingProfit(false);
+    }
   };
 
   const saveBalance = async () => {
@@ -122,7 +164,7 @@ export default function UserManagement() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl text-white sm:text-3xl">Clients</h1>
-          <p className="mt-1 text-sm text-slate-400">Search, adjust balances, suspend accounts, or remove a client.</p>
+          <p className="mt-1 text-sm text-slate-400">Search, adjust balances and realized profit, suspend accounts, or remove a client.</p>
         </div>
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -148,12 +190,13 @@ export default function UserManagement() {
         animate={{ opacity: 1, y: 0 }}
         className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 rounded-xl overflow-hidden"
       >
-        <table className="w-full text-left border-collapse">
+        <table className="data-table w-full text-left border-collapse">
           <thead>
             <tr className="bg-nexus-dark/50 text-slate-400 text-xs uppercase tracking-wider border-b border-white/10">
               <th className="px-6 py-4 font-medium">User</th>
               <th className="px-6 py-4 font-medium">Email</th>
               <th className="px-6 py-4 font-medium">Balance</th>
+              <th className="px-6 py-4 font-medium">Profit</th>
               <th className="px-6 py-4 font-medium">Role</th>
               <th className="px-6 py-4 font-medium">Account Status</th>
               <th className="px-6 py-4 font-medium text-right">Actions</th>
@@ -162,32 +205,33 @@ export default function UserManagement() {
           <tbody className="text-sm divide-y divide-white/5">
             {isLoading ? (
               <tr>
-                <td colSpan={6} className="px-6 py-8 text-center text-slate-400">Loading users...</td>
+                <td colSpan={7} className="px-6 py-8 text-center text-slate-400">Loading users...</td>
               </tr>
             ) : visibleUsers.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-6 py-8 text-center text-slate-400">No clients match this search.</td>
+                <td colSpan={7} className="px-6 py-8 text-center text-slate-400">No clients match this search.</td>
               </tr>
             ) : visibleUsers.map((user) => (
               <tr key={user.id} className="hover:bg-white/5 transition-colors group">
-                <td className="px-6 py-4 font-medium text-white">{user.fullName}</td>
-                <td className="px-6 py-4 text-slate-400">{user.email}</td>
-                <td className="px-6 py-4 font-mono text-emerald-400 font-bold">${user.balance?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}</td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 font-medium text-white" data-label="User">{user.fullName}</td>
+                <td className="px-6 py-4 text-slate-400" data-label="Email">{user.email}</td>
+                <td className="px-6 py-4 font-mono text-emerald-400 font-bold" data-label="Balance">${user.balance?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}</td>
+                <td className="px-6 py-4 font-mono text-white" data-label="Profit">${Number(user.profit || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                <td className="px-6 py-4" data-label="Role">
                   <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
                     user.role === 'admin' ? 'bg-red-500/10 text-red-400' : 'bg-blue-500/10 text-blue-400'
                   }`}>
                     {user.role}
                   </span>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4" data-label="Status">
                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
                     user.status !== 'Suspended' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
                   }`}>
                     {user.status || 'Active'}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-6 py-4 text-right" data-label="Actions">
                   <div className="flex justify-end gap-2">
                     <button 
                       onClick={() => handleEditBalance(user)}
@@ -195,6 +239,14 @@ export default function UserManagement() {
                       title="Edit Balance"
                     >
                       <DollarSign className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openProfit(user)}
+                      className="p-1.5 bg-amber-500/10 text-amber-300 rounded hover:bg-amber-500/20 transition-colors"
+                      title={`Edit profit for ${user.fullName}`}
+                    >
+                      <TrendingUp className="w-4 h-4" />
                     </button>
                     <button 
                       onClick={() => toggleStatus(user.id, user.status || 'Active')}
@@ -259,6 +311,51 @@ export default function UserManagement() {
               </button>
             </div>
           </motion.div>
+        </div>
+      )}
+
+      {profitUser && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={saveProfit}
+            className="bg-nexus-navy border border-white/10 rounded-xl p-6 w-full max-w-md"
+            role="dialog"
+            aria-labelledby="edit-profit-title"
+          >
+            <h3 id="edit-profit-title" className="text-xl font-bold text-white">Adjust profit</h3>
+            <p className="mt-3 text-sm text-slate-300">
+              Set the realized profit for <span className="text-white font-bold">{profitUser.fullName}</span>. The difference is added to or taken from available capital and recorded in their history.
+            </p>
+            <label className="mt-6 block text-xs uppercase tracking-wider text-slate-500" htmlFor="profit-amount">Realized profit (USD)</label>
+            <input
+              id="profit-amount"
+              type="number"
+              step="0.01"
+              inputMode="decimal"
+              value={editProfit}
+              onChange={(event) => setEditProfit(event.target.value)}
+              className="mt-2 w-full bg-nexus-dark border border-white/10 rounded-lg p-3 text-white focus:border-emerald-500 outline-none"
+              autoFocus
+            />
+            {profitError && <p className="mt-3 text-sm text-red-400" role="alert">{profitError}</p>}
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setProfitUser(null)}
+                disabled={savingProfit}
+                className="px-4 py-2 bg-white/5 text-slate-300 rounded-lg hover:bg-white/10 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingProfit}
+                className="px-4 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50"
+              >
+                {savingProfit ? 'Saving…' : 'Save profit'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

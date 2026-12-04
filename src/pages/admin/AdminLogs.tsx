@@ -71,10 +71,10 @@ export default function AdminLogs() {
               <tbody>
                 {visible.length > 0 ? visible.map((row) => (
                   <tr key={row.id}>
-                    <td className="whitespace-nowrap text-slate-400">{new Date(row.createdAt).toLocaleString()}</td>
-                    <td className="text-white">{row.actorName}</td>
-                    <td className="text-white">{row.action}</td>
-                    <td className="text-slate-300">{row.detail}</td>
+                    <td className="text-slate-400 md:whitespace-nowrap" data-label="When">{new Date(row.createdAt).toLocaleString()}</td>
+                    <td className="text-white" data-label="Who">{row.actorName}</td>
+                    <td className="text-white" data-label="Action">{row.action}</td>
+                    <td className="text-slate-300" data-label="Detail">{row.detail}</td>
                   </tr>
                 )) : (
                   <tr><td colSpan={4}><Empty>No log entries match this search.</Empty></td></tr>

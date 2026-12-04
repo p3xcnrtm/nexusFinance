@@ -121,13 +121,13 @@ export default function Support() {
   };
 
   return (
-    <div className="space-y-8 h-[calc(100vh-8rem)] flex flex-col">
-      <div className="flex justify-between items-center">
+    <div className="flex flex-col space-y-8 md:h-[calc(100vh-8rem)]">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl text-white sm:text-3xl">Support</h1>
           <p className="mt-1 text-sm text-slate-400">Read common answers or open a ticket on your account.</p>
         </div>
-        <div className="flex bg-nexus-navy border border-white/10 rounded-lg p-1">
+        <div className="grid grid-cols-2 bg-nexus-navy border border-white/10 rounded-lg p-1 sm:flex">
           <button 
             onClick={() => { setActiveTab('faq'); setSelectedTicket(null); setIsNewTicketOpen(false); }}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'faq' ? 'bg-nexus-gold text-nexus-dark shadow-lg' : 'text-slate-400 hover:text-white'}`}
@@ -153,9 +153,9 @@ export default function Support() {
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="grid lg:grid-cols-3 gap-8 flex-1 overflow-hidden"
+          className="grid gap-8 lg:grid-cols-3 lg:overflow-hidden"
         >
-          <div className="lg:col-span-2 space-y-8 overflow-y-auto pr-4">
+          <div className="space-y-8 lg:col-span-2 lg:overflow-y-auto lg:pr-4">
             <div className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 rounded-xl p-6">
               <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
                 <HelpCircle className="w-5 h-5 text-nexus-gold" /> Frequently Asked Questions

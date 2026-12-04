@@ -107,18 +107,18 @@ function PriceBanner() {
   return (
     <div className="price-tape overflow-hidden border-b border-nexus-line bg-white" aria-label="Live spot quotes">
       <div className="flex items-stretch">
-        <p className="flex shrink-0 items-center border-r border-nexus-line px-4 text-[0.68rem] font-medium uppercase tracking-[0.16em] text-nexus-muted">
+        <p className="tape-label flex shrink-0 items-center border-r border-nexus-line px-4 text-[0.68rem] font-medium uppercase tracking-[0.16em] text-nexus-muted">
           Live spot
         </p>
         {rows.length === 0 ? (
           <p className="px-4 py-2.5 text-sm text-nexus-muted">Waiting for quotes</p>
         ) : (
-          <div className="min-w-0 flex-1 overflow-hidden">
-            <div className="animate-marquee flex w-max">
+          <div className="min-w-0 flex-1 snap-x overflow-x-auto md:snap-none md:overflow-hidden">
+            <div className="flex w-max md:animate-marquee">
               {[0, 1, 2].map((copy) => (
-                <ul key={copy} aria-hidden={copy > 0 || undefined} className="flex">
+                <ul key={copy} aria-hidden={copy > 0 || undefined} className={`flex ${copy > 0 ? 'hidden md:flex' : ''}`}>
                   {rows.map((quote) => (
-                    <li key={`${copy}-${quote.symbol}`} className={`flex items-baseline gap-2 px-5 py-2.5 text-sm ${moved[quote.symbol] === 'up' ? 'tape-up' : moved[quote.symbol] === 'down' ? 'tape-down' : ''}`}>
+                    <li key={`${copy}-${quote.symbol}`} className={`flex shrink-0 snap-start items-baseline gap-2 px-4 py-2.5 text-sm sm:px-5 ${moved[quote.symbol] === 'up' ? 'tape-up' : moved[quote.symbol] === 'down' ? 'tape-down' : ''}`}>
                       <span className="font-medium">{quote.name}</span>
                       <span className="num">{tapePrice(quote)}</span>
                       <span className={`num text-xs ${quote.change > 0 ? 'text-nexus-success' : quote.change < 0 ? 'text-nexus-danger' : 'text-nexus-muted'}`}>
@@ -139,7 +139,7 @@ function PriceBanner() {
 function Contact() {
   return (
     <section id="contact" className="border-t border-nexus-line">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-[0.9fr_1.1fr] md:py-20">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[0.9fr_1.1fr] md:py-20">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-nexus-gold-dark">Support</p>
           <h2 className="mt-2 font-display text-3xl sm:text-4xl">Contact Nexus Edge</h2>
@@ -198,19 +198,22 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-nexus-dark text-nexus-ink">
       <Toaster position="top-right" />
-      <div className="ink-surface px-4 py-2 text-center text-xs tracking-wide">
-        An elevated approach to investment management. <a href="#about" className="underline underline-offset-4">Discover Nexus Edge.</a>
+      <div className="ink-surface px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-center text-xs leading-5">
+        <p className="text-pretty">
+          An elevated approach to investment management.{' '}
+          <a href="#about" className="whitespace-nowrap underline underline-offset-4">Discover Nexus Edge.</a>
+        </p>
       </div>
       <Navbar />
       <PriceBanner />
       <main>
         <section className="px-4 py-8 sm:px-6">
-          <div className="relative mx-auto min-h-[36rem] max-w-6xl overflow-hidden rounded-xl">
+          <div className="relative mx-auto min-h-[30rem] max-w-6xl overflow-hidden rounded-xl sm:min-h-[36rem]">
             <img src="/photos/trading-desk.jpg" alt="A trading desk with candlestick charts across three screens" className="frame-photo" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#101c30] via-[#101c30]/75 to-[#101c30]/25" />
-            <div className="on-photo relative z-[1] flex min-h-[36rem] flex-col justify-end gap-10 p-6 sm:p-10 lg:flex-row lg:items-end">
+            <div className="on-photo relative z-[1] flex min-h-[30rem] flex-col justify-end gap-8 p-5 sm:min-h-[36rem] sm:gap-10 sm:p-10 lg:flex-row lg:items-end">
               <div className="max-w-xl">
-                <p className="photo-kicker text-xs font-medium uppercase tracking-[0.18em]">A more intelligent approach to investing</p>
+                <p className="photo-kicker text-xs font-medium uppercase tracking-[0.12em] sm:tracking-[0.18em]">A more intelligent approach to investing</p>
                 <h1 className="mt-4 font-display text-4xl leading-[1.12] sm:text-6xl">Capital deserves a greater perspective.</h1>
                 <p className="photo-muted mt-5 max-w-xl text-[0.98rem] leading-7">
                   Discover a more considered approach to investing. Nexus Edge brings investment opportunities, portfolio visibility, and financial intelligence together in one environment.
@@ -218,12 +221,12 @@ export default function Landing() {
                 <p className="photo-muted mt-4 max-w-xl text-sm leading-7">
                   Funding is in cryptocurrency, and a balance changes only after the request is confirmed.
                 </p>
-                <div className="mt-8 flex flex-wrap gap-3">
-                  <a href="#opportunities" className="btn btn-on-photo">Explore investment opportunities</a>
-                  <a href="#about" className="btn btn-secondary">Discover Nexus Edge</a>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  <a href="#opportunities" className="btn btn-on-photo w-full sm:w-auto">Explore investment opportunities</a>
+                  <a href="#about" className="btn btn-secondary w-full sm:w-auto">Discover Nexus Edge</a>
                 </div>
               </div>
-              <div className="max-w-sm border-t photo-line pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+              <div className="hidden max-w-sm border-t photo-line pt-6 lg:block lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
                 <p className="font-display text-2xl leading-snug">Capital. Connected to opportunity.</p>
                 <p className="photo-muted mt-4 text-sm leading-7">Capital is important. Perspective is essential. Opportunity requires informed decisions.</p>
                 <dl className="mt-5 space-y-4 text-sm">
@@ -242,10 +245,10 @@ export default function Landing() {
         </section>
 
         <section className="px-4 pb-8 sm:px-6">
-          <div className="relative mx-auto min-h-[28rem] max-w-6xl overflow-hidden rounded-xl">
+          <div className="relative mx-auto min-h-[22rem] max-w-6xl overflow-hidden rounded-xl sm:min-h-[28rem]">
             <img src="/photos/crypto-desk.jpg" alt="Metal tokens and a hardware wallet in front of a trading chart" className="frame-photo" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#101c30]/90 via-[#101c30]/70 to-[#101c30]/20" />
-            <div className="on-photo relative z-[1] flex min-h-[28rem] max-w-xl flex-col justify-end p-6 sm:p-10">
+            <div className="absolute inset-0 bg-gradient-to-t from-[#101c30]/92 via-[#101c30]/72 to-[#101c30]/25 sm:bg-gradient-to-r" />
+            <div className="on-photo relative z-[1] flex min-h-[22rem] max-w-xl flex-col justify-end p-5 sm:min-h-[28rem] sm:p-10">
               <h2 className="font-display text-3xl sm:text-4xl">Investment is more than an allocation of capital.</h2>
               <div className="photo-muted mt-4 space-y-4 text-sm leading-7">
                 <p>It is a decision about opportunity, timing, perspective, and the future.</p>
@@ -257,7 +260,7 @@ export default function Landing() {
         </section>
 
         <section id="about" className="border-t border-nexus-line">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-[0.9fr_1.1fr] md:py-20">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[0.9fr_1.1fr] md:py-20">
             <div>
               <p className="text-xs font-medium uppercase tracking-[0.16em] text-nexus-gold-dark">About</p>
               <h2 className="mt-3 font-display text-3xl sm:text-4xl">Beyond the conventional approach to investing.</h2>
@@ -272,7 +275,7 @@ export default function Landing() {
         </section>
 
         <section id="platform" className="border-t border-nexus-line bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20">
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-nexus-gold-dark">Platform</p>
             <h2 className="mt-3 max-w-2xl font-display text-3xl sm:text-4xl">Everything connected. Everything within perspective.</h2>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-nexus-blue">
@@ -292,11 +295,11 @@ export default function Landing() {
         </section>
 
         <section id="philosophy" className="border-t border-nexus-line">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <div className="relative min-h-[24rem] overflow-hidden rounded-xl">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20">
+            <div className="relative min-h-[20rem] overflow-hidden rounded-xl sm:min-h-[24rem]">
               <img src="/photos/chart-screen.jpg" alt="A monitor showing a candlestick trading chart" className="frame-photo" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#101c30] via-[#101c30]/75 to-[#101c30]/20" />
-              <div className="on-photo relative z-[1] flex min-h-[24rem] max-w-2xl flex-col justify-end p-6 sm:p-10">
+              <div className="on-photo relative z-[1] flex min-h-[20rem] max-w-2xl flex-col justify-end p-5 sm:min-h-[24rem] sm:p-10">
                 <h2 className="font-display text-3xl sm:text-4xl">Invest with intention. Think beyond the immediate.</h2>
                 <div className="photo-muted mt-4 space-y-4 text-sm leading-7">
                   <p>Markets evolve. Opportunities change. Financial objectives differ. What remains useful is the ability to approach an investment with the information in front of you and a clear view of the account.</p>
@@ -320,7 +323,7 @@ export default function Landing() {
         </section>
 
         <section id="why" className="border-t border-nexus-line bg-white">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-[0.8fr_1.2fr] md:py-20">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[0.8fr_1.2fr] md:py-20">
             <div>
               <h2 className="font-display text-3xl sm:text-4xl">A different standard of investment experience.</h2>
               <p className="mt-4 text-sm leading-7 text-nexus-blue">The distinction is in how the account brings the record together, with the investor at the centre.</p>
@@ -337,11 +340,11 @@ export default function Landing() {
         </section>
 
         <section id="opportunities" className="border-t border-nexus-line">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <div className="relative min-h-[22rem] overflow-hidden rounded-xl">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20">
+            <div className="relative min-h-[20rem] overflow-hidden rounded-xl sm:min-h-[22rem]">
               <img src="/photos/wallet.jpg" alt="A hardware wallet and metal tokens beside a laptop showing a trading chart" className="frame-photo" />
               <div className="absolute inset-0 bg-gradient-to-r from-[#101c30]/92 via-[#101c30]/72 to-[#101c30]/15" />
-              <div className="on-photo relative z-[1] flex min-h-[22rem] max-w-xl flex-col justify-end p-6 sm:p-10">
+              <div className="on-photo relative z-[1] flex min-h-[20rem] max-w-xl flex-col justify-end p-5 sm:min-h-[22rem] sm:p-10">
                 <h2 className="font-display text-3xl sm:text-4xl">Your capital deserves clarity.</h2>
                 <p className="photo-muted mt-4 text-sm leading-7">
                   Investment decisions should be supported by the information on the opportunity and a clear view of the account. The quality of the experience includes how plainly those opportunities are communicated.
@@ -365,7 +368,7 @@ export default function Landing() {
         </section>
 
         <section className="border-t border-nexus-line bg-white">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-[1fr_1fr] md:py-20">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1fr_1fr] md:py-20">
             <div>
               <h2 className="font-display text-3xl sm:text-4xl">Confidence begins with transparency.</h2>
               <div className="mt-4 space-y-4 text-sm leading-7 text-nexus-blue">
@@ -389,7 +392,7 @@ export default function Landing() {
         </section>
 
         <section id="membership" className="border-t border-nexus-line">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20">
             <h2 className="font-display text-3xl sm:text-4xl">Your investment perspective starts here.</h2>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-nexus-blue">Getting started should be straightforward. Create an account, complete the verification the account requires, and review the services available to you.</p>
             <div className="mt-10 grid gap-px overflow-hidden rounded-xl border border-nexus-line bg-nexus-line md:grid-cols-2">
@@ -410,12 +413,12 @@ export default function Landing() {
         </section>
 
         <section id="questions" className="border-t border-nexus-line bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20">
             <h2 className="font-display text-3xl sm:text-4xl">Questions</h2>
             <div className="mt-8 divide-y divide-nexus-line border-y border-nexus-line">
               {questions.map(([question, answer]) => (
                 <details key={question} className="group py-4">
-                  <summary className="cursor-pointer list-none font-medium [&::-webkit-details-marker]:hidden">{question}</summary>
+                  <summary className="cursor-pointer list-none py-1 font-medium [&::-webkit-details-marker]:hidden">{question}</summary>
                   <p className="mt-2 max-w-3xl text-sm leading-7 text-nexus-blue">{answer}</p>
                 </details>
               ))}
@@ -424,14 +427,14 @@ export default function Landing() {
         </section>
 
         <section className="border-t border-nexus-line">
-          <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-end md:justify-between md:py-20">
+          <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-end md:justify-between md:py-20">
             <div>
               <h2 className="max-w-xl font-display text-3xl sm:text-4xl">A broader perspective begins with a single decision.</h2>
               <p className="mt-3 text-sm leading-7 text-nexus-blue">Discover the Nexus Edge investment experience.</p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Link to="/register" className="btn btn-primary">Explore Nexus Edge</Link>
-              <Link to="/login" className="btn btn-secondary">Access your account</Link>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Link to="/register" className="btn btn-primary w-full sm:w-auto">Explore Nexus Edge</Link>
+              <Link to="/login" className="btn btn-secondary w-full sm:w-auto">Access your account</Link>
             </div>
           </div>
         </section>
@@ -439,8 +442,8 @@ export default function Landing() {
         <Contact />
       </main>
       <footer className="border-t border-nexus-line bg-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-4">
-          <div className="md:col-span-1">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 py-10 sm:px-6 md:grid-cols-4 md:py-12">
+          <div className="col-span-2 md:col-span-1">
             <p className="font-display text-lg">Nexus Edge</p>
             <p className="mt-2 text-sm font-medium">Capital. Connected to opportunity.</p>
             <p className="mt-3 text-sm leading-6 text-nexus-blue">Bringing investment opportunities, financial intelligence, and portfolio visibility together through one account.</p>
@@ -471,7 +474,7 @@ export default function Landing() {
             </ul>
           </div>
           <form
-            className="text-sm"
+            className="col-span-2 text-sm md:col-span-1"
             onSubmit={async (event) => {
               event.preventDefault();
               const email = new FormData(event.currentTarget).get('email');
@@ -492,8 +495,8 @@ export default function Landing() {
               <li><Link to="/cookie-policy">Cookie policy</Link></li>
             </ul>
             <label className="mt-6 block" htmlFor="newsletter-email">Notes by email</label>
-            <div className="mt-2 flex gap-2">
-              <input id="newsletter-email" type="email" name="email" required className="field" placeholder="name@email.com" />
+            <div className="mt-2 flex flex-col gap-2 min-[420px]:flex-row">
+              <input id="newsletter-email" type="email" name="email" required className="field min-w-0 flex-1" placeholder="name@email.com" />
               <button type="submit" className="btn btn-secondary">Join</button>
             </div>
           </form>

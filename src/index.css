@@ -397,28 +397,78 @@ textarea {
     line-height: 1.15;
   }
 
-  .panel:has(table),
-  .rounded-xl:has(table),
-  .overflow-hidden:has(table),
-  .overflow-x-auto:has(table) {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    max-width: 100%;
+  .btn,
+  summary {
+    min-height: 2.75rem;
   }
 
-  table {
-    min-width: 36rem;
+  summary {
+    display: flex;
+    align-items: center;
   }
 
-  table th,
-  table td {
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
+  .price-tape .tape-label {
+    display: none;
   }
 
-  table button {
-    min-height: 2.25rem;
-    min-width: 2.25rem;
+  table.data-table {
+    min-width: 0;
+  }
+
+  table.data-table thead {
+    display: none;
+  }
+
+  table.data-table,
+  table.data-table tbody,
+  table.data-table tr,
+  table.data-table td {
+    display: block;
+    width: 100%;
+  }
+
+  table.data-table tr {
+    padding: 0.35rem 0 0.7rem;
+    border-bottom: 1px solid #e1e5eb;
+  }
+
+  table.data-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.45rem 1rem;
+    border-bottom: 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  table.data-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: #5c6b7c;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  table.data-table td[colspan] {
+    display: block;
+    text-align: center;
+  }
+
+  table.data-table td[colspan]::before,
+  table.data-table td:not([data-label])::before {
+    content: none;
+  }
+
+  table button,
+  table a {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
   }
 }
 

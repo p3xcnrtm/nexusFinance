@@ -147,6 +147,10 @@ try {
   db.exec("ALTER TABLE users ADD COLUMN otp TEXT;");
 } catch (e) {}
 
+try {
+  db.exec("ALTER TABLE users ADD COLUMN profit REAL DEFAULT 0;");
+} catch (e) {}
+
 // Seed default admin user if it doesn't exist
 const adminExists = db.prepare("SELECT * FROM users WHERE email = 'admin@nexusedge.finance'").get();
 

@@ -87,6 +87,7 @@ export default function Overview() {
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Available capital" value={`$${money(dashboardData?.balance)}`} hint="Confirmed and available" />
+        <Metric label="Profit" value={`$${money(dashboardData?.profit)}`} hint="Credited by the firm" />
         <Metric label="Portfolio" value={`$${money(portfolio?.totalValue)}`} hint={`${portfolio?.activePlans?.length || 0} active opportunities`} />
         <Metric label="Deposits" value={`$${money(dashboardData?.totalDeposits)}`} hint="Completed" />
         <Metric label="Withdrawals" value={`$${money(dashboardData?.totalWithdrawals)}`} hint="Completed" />
@@ -177,11 +178,11 @@ export default function Overview() {
             <tbody>
               {dashboardData?.recentTransactions?.length > 0 ? dashboardData.recentTransactions.map((tx: any) => (
                 <tr key={tx.id}>
-                  <td className="num text-slate-400">{tx.id}</td>
-                  <td className="capitalize text-white">{tx.type}</td>
-                  <td className="text-slate-400">{new Date(tx.createdAt).toLocaleDateString()}</td>
-                  <td className="num text-white">{tx.type === 'withdrawal' ? '−' : '+'}${money(tx.amount)}</td>
-                  <td><span className={statusBadge(tx.status)}>{tx.status}</span></td>
+                  <td className="num text-slate-400" data-label="Reference">{tx.id}</td>
+                  <td className="capitalize text-white" data-label="Type">{tx.type}</td>
+                  <td className="text-slate-400" data-label="Date">{new Date(tx.createdAt).toLocaleDateString()}</td>
+                  <td className="num text-white" data-label="Amount">{tx.type === 'withdrawal' ? '−' : '+'}${money(tx.amount)}</td>
+                  <td data-label="Status"><span className={statusBadge(tx.status)}>{tx.status}</span></td>
                 </tr>
               )) : (
                 <tr><td colSpan={5}><Empty>Your recent financial activity will appear here when available.</Empty></td></tr>

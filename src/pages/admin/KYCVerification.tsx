@@ -94,7 +94,7 @@ export default function KYCVerification() {
         animate={{ opacity: 1, y: 0 }}
         className="bg-nexus-navy/50 backdrop-blur-md border border-white/5 rounded-xl overflow-hidden"
       >
-        <table className="w-full text-left border-collapse">
+        <table className="data-table w-full text-left border-collapse">
           <thead>
             <tr className="bg-nexus-dark/50 text-slate-400 text-xs uppercase tracking-wider border-b border-white/10">
               <th className="px-6 py-4 font-medium">User</th>
@@ -115,13 +115,13 @@ export default function KYCVerification() {
               </tr>
             ) : kycRequests.map((request) => (
               <tr key={request.id} className="hover:bg-white/5 transition-colors group">
-                <td className="px-6 py-4 font-medium text-white">
+                <td className="px-6 py-4 font-medium text-white" data-label="User">
                   <div>{request.userName}</div>
                   <div className="text-xs text-slate-500">{request.userEmail}</div>
                 </td>
-                <td className="px-6 py-4 text-slate-400">{request.documentType}</td>
-                <td className="px-6 py-4 text-slate-400">{new Date(request.createdAt).toLocaleDateString()}</td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 text-slate-400" data-label="Document">{request.documentType}</td>
+                <td className="px-6 py-4 text-slate-400" data-label="Submitted">{new Date(request.createdAt).toLocaleDateString()}</td>
+                <td className="px-6 py-4" data-label="Status">
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                     request.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-400' : 
                     request.status === 'Pending' ? 'bg-purple-500/10 text-purple-400' : 
@@ -130,7 +130,7 @@ export default function KYCVerification() {
                     {request.status}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-6 py-4 text-right" data-label="Actions">
                   <div className="flex justify-end gap-2">
                     <button 
                       onClick={() => handleView(request)}

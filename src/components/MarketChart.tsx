@@ -204,8 +204,8 @@ export default function MarketChart() {
               : 'Loading the latest trades. This chart does not place orders or change your balance.'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Market">
+        <div className="flex w-full flex-col gap-2 sm:w-auto">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Market">
             {MARKETS.map((market) => {
               const selected = symbol === market.symbol;
               return (
@@ -214,14 +214,14 @@ export default function MarketChart() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setSymbol(market.symbol)}
-                  className={selected ? 'btn btn-primary px-3 py-2' : 'btn btn-secondary px-3 py-2'}
+                  className={`shrink-0 ${selected ? 'btn btn-primary px-3 py-2' : 'btn btn-secondary px-3 py-2'}`}
                 >
                   {market.label}
                 </button>
               );
             })}
           </div>
-          <div className="flex gap-2" role="group" aria-label="Candle size">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:overflow-visible sm:px-0" role="group" aria-label="Candle size">
             {RANGES.map((range) => {
               const selected = granularity === range.granularity;
               return (
@@ -230,7 +230,7 @@ export default function MarketChart() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setGranularity(range.granularity)}
-                  className={selected ? 'btn btn-primary px-3 py-2' : 'btn btn-secondary px-3 py-2'}
+                  className={`shrink-0 ${selected ? 'btn btn-primary px-3 py-2' : 'btn btn-secondary px-3 py-2'}`}
                 >
                   {range.label}
                 </button>
