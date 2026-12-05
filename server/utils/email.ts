@@ -26,11 +26,17 @@ const MailComposer = require('nodemailer/lib/mail-composer') as new (options: {
 const EHLO = 'nexusedge.local';
 let missingSmtpLogged = false;
 
+const SENDER_NAME = 'Nexus Edge';
 const configured = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
 const bareAddress = (value: string) => {
   const wrapped = value.match(/<([^>]+)>/);
   return (wrapped ? wrapped[1] : value).trim();
+};
+
+const sender = () => {
+  const address = bareAddress(process.env.SMTP_FROM || process.env.SMTP_USER || '');
+  return { address, header: `${SENDER_NAME} <${address}>` };
 };
 
 const terminate = (raw: Buffer) => {
@@ -183,15 +189,14 @@ class Mailbox {
 
   private async deliver(to: string, subject: string, html: string) {
     await this.ensure();
-    const fromHeader = process.env.SMTP_FROM || process.env.SMTP_USER || '';
-    const fromAddress = bareAddress(fromHeader);
-    if (!fromAddress || /[\r\n<>]/.test(fromAddress) || /[\r\n]/.test(to)) {
+    const from = sender();
+    if (!from.address || /[\r\n<>]/.test(from.address) || /[\r\n]/.test(to)) {
       throw new Error('Invalid mailbox address');
     }
 
     const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const message = await new Promise<Buffer>((resolve, reject) => {
-      new MailComposer({ from: fromHeader, to, subject, html, text }).compile().build((error, built) => {
+      new MailComposer({ from: from.header, to, subject, html, text }).compile().build((error, built) => {
         if (error) reject(error);
         else resolve(built);
       });
@@ -199,7 +204,7 @@ class Mailbox {
 
     // The server accepts pipelining, so MAIL, RCPT, and DATA go out together
     // instead of waiting a full round trip for each command.
-    this.write(`MAIL FROM:<${fromAddress}>\r\nRCPT TO:<${to}>\r\nDATA\r\n`);
+    this.write(`MAIL FROM:<${from.address}>\r\nRCPT TO:<${to}>\r\nDATA\r\n`);
     const mailed = await this.read();
     const accepted = await this.read();
     const data = await this.read();
@@ -312,16 +317,27 @@ class HttpsMailbox {
     return this.accessToken().then(() => undefined);
   }
 
+  async ensureSenderName() {
+    const response = await this.postPath('/setdisplayname', { displayName: SENDER_NAME });
+    if (response.status === 401) {
+      this.token = '';
+      this.expiresAt = 0;
+      const retry = await this.postPath('/setdisplayname', { displayName: SENDER_NAME });
+      if (!retry.ok) throw new Error(`Mailbox name was not updated (${retry.status})`);
+      return;
+    }
+    if (!response.ok) throw new Error(`Mailbox name was not updated (${response.status})`);
+  }
+
   async send(to: string, subject: string, html: string) {
-    const fromHeader = process.env.SMTP_FROM || process.env.SMTP_USER || '';
-    const fromAddress = bareAddress(fromHeader);
-    if (!fromAddress || /[\r\n<>]/.test(fromAddress) || /[\r\n]/.test(to)) {
+    const from = sender();
+    if (!from.address || /[\r\n<>]/.test(from.address) || /[\r\n]/.test(to)) {
       throw new Error('Invalid mailbox address');
     }
     const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const payload = {
       idempotencyKey: randomUUID(),
-      from: [{ address: fromAddress }],
+      from: [{ address: from.address, name: SENDER_NAME }],
       to: [{ address: to }],
       cc: [],
       bcc: [],
@@ -335,11 +351,11 @@ class HttpsMailbox {
       attachments: [],
     };
 
-    let response = await this.post(await this.accessToken(), payload);
+    let response = await this.postPath('/sendmessage', payload);
     if (response.status === 401) {
       this.token = '';
       this.expiresAt = 0;
-      response = await this.post(await this.accessToken(), payload);
+      response = await this.postPath('/sendmessage', payload);
     }
     if (!response.ok) throw new Error(`Mailbox rejected the message (${response.status})`);
     const body = await response.json() as { idempotencyKey?: string };
@@ -372,10 +388,10 @@ class HttpsMailbox {
     return this.token;
   }
 
-  private post(token: string, payload: unknown) {
-    return fetch(SEND_URL, {
+  private async postPath(path: string, payload: unknown) {
+    return fetch(`${SEND_URL.slice(0, SEND_URL.lastIndexOf('/'))}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await this.accessToken()}` },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(15000),
     });
@@ -411,9 +427,11 @@ function warmMailbox() {
 
 export function prepareMailbox() {
   if (!httpsMailbox.available()) return warmMailbox();
-  return httpsMailbox.warm().then(() => {
-    console.log('Mailbox ready over HTTPS');
-  }).catch((error: unknown) => {
+  return httpsMailbox.warm()
+    .then(() => httpsMailbox.ensureSenderName())
+    .then(() => {
+      console.log('Mailbox ready over HTTPS');
+    }).catch((error: unknown) => {
     console.error('HTTPS mailbox login failed:', error instanceof Error ? error.message : error);
     return warmMailbox();
   });

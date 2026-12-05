@@ -1,78 +1,87 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { CheckCircle, ArrowRight, ShieldCheck, TrendingUp, Wallet, AlertCircle } from 'lucide-react';
+import { ArrowRight, ShieldCheck, TrendingUp, Wallet, AlertCircle, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { PageHeader } from '../../components/ui';
+import { Alert, PageHeader } from '../../components/ui';
 
-const PlanCard = ({ title, roi, duration, minInvest, features, recommended, onInvest }: any) => (
-  <motion.div 
-    whileHover={{ y: -2 }}
-    className={`relative p-4 sm:p-8 rounded-2xl border ${recommended ? 'bg-nexus-navy border-nexus-gold shadow-2xl shadow-nexus-gold/10' : 'bg-nexus-navy/50 border-white/5'} transition-all flex flex-col`}
-  >
-    {recommended && (
-      <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-nexus-gold text-nexus-dark px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-lg">
-        Most Popular
-      </div>
-    )}
-    <h3 className="text-2xl font-bold text-white mb-2">{title}</h3>
-    <div className="flex items-baseline gap-1 mb-6">
-      <span className="text-4xl font-bold text-nexus-gold">{roi}%</span>
-      <span className="text-slate-400 text-sm">ROI</span>
-    </div>
-    
-    <div className="space-y-4 mb-8 flex-grow">
-      <div className="flex justify-between text-sm border-b border-white/5 pb-2">
-        <span className="text-slate-400">Duration</span>
-        <span className="text-white font-medium">{duration} Days</span>
-      </div>
-      <div className="flex justify-between text-sm border-b border-white/5 pb-2">
-        <span className="text-slate-400">Min Investment</span>
-        <span className="text-white font-medium">${minInvest}</span>
-      </div>
-      <div className="flex justify-between text-sm border-b border-white/5 pb-2">
-        <span className="text-slate-400">Risk Level</span>
-        <span className="text-emerald-400 font-medium">Low - Medium</span>
-      </div>
-      <ul className="space-y-3 pt-4">
-        {features.map((feature: string, i: number) => (
-          <li key={i} className="flex items-start gap-3 text-sm text-blue-200">
-            <CheckCircle className="w-4 h-4 text-nexus-gold shrink-0 mt-0.5" />
-            {feature}
-          </li>
-        ))}
-      </ul>
-    </div>
+type Term = { days: number; roi: number };
+type Opportunity = {
+  name: string;
+  min: number;
+  max: number | null;
+  above: boolean;
+  custom: boolean;
+  days: number | null;
+  roi: number | null;
+};
 
-    <button 
-      onClick={() => onInvest(title, roi, duration, minInvest)}
-      className={`w-full py-4 rounded-lg font-bold flex items-center justify-center gap-2 transition-colors mt-auto ${recommended ? 'bg-nexus-gold text-nexus-dark hover:bg-white' : 'bg-white/10 text-white hover:bg-nexus-gold hover:text-nexus-dark'}`}
-    >
-      Invest Now <ArrowRight className="w-4 h-4" />
-    </button>
-  </motion.div>
-);
+const dollars = (value: number) => `$${value.toLocaleString('en-US')}`;
+
+const amountLabel = (plan: Opportunity) =>
+  plan.above || plan.max == null ? `Above ${dollars(plan.min)}` : `${dollars(plan.min)} – ${dollars(plan.max)}`;
+
+const amountProblem = (plan: Opportunity, value: number) => {
+  if (!Number.isFinite(value)) return 'Enter an amount.';
+  if (plan.above || plan.max == null) {
+    if (value <= plan.min) return `Enter an amount above ${dollars(plan.min)}.`;
+    return '';
+  }
+  if (value < plan.min || value > plan.max) {
+    return `Enter an amount from ${dollars(plan.min)} to ${dollars(plan.max)}.`;
+  }
+  return '';
+};
 
 export default function Plans() {
-  const [selectedPlan, setSelectedPlan] = useState<any>(null);
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const [terms, setTerms] = useState<Term[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
+  const [listError, setListError] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState<Opportunity | null>(null);
+  const [selectedTerm, setSelectedTerm] = useState<Term | null>(null);
   const [amount, setAmount] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const navigate = useNavigate();
 
-  const handleInvestClick = (title: string, roi: string, duration: string, minInvest: string) => {
-    setSelectedPlan({ title, roi, duration, minInvest: parseInt(minInvest.replace(/,/g, '')) });
-    setAmount(minInvest.replace(/,/g, ''));
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/user/opportunities', { cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'The opportunities could not be loaded.');
+        if (cancelled) return;
+        setOpportunities(data.opportunities || []);
+        setTerms(data.terms || []);
+      } catch (err: any) {
+        if (!cancelled) setListError(err.message);
+      } finally {
+        if (!cancelled) setLoadingList(false);
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, []);
+
+  const openPlan = (plan: Opportunity) => {
+    const term = plan.custom ? terms[0] : terms.find((item) => item.days === plan.days) || null;
+    setSelectedPlan(plan);
+    setSelectedTerm(term);
+    setAmount(plan.above ? '' : String(plan.min));
     setError('');
     setSuccess('');
   };
 
   const handleConfirmInvestment = async () => {
+    if (!selectedPlan || !selectedTerm) return;
     setError('');
     setSuccess('');
 
-    if (!amount || isNaN(Number(amount)) || Number(amount) < selectedPlan.minInvest) {
-      setError(`Minimum investment for this plan is $${selectedPlan.minInvest}`);
+    const problem = amountProblem(selectedPlan, Number(amount));
+    if (problem) {
+      setError(problem);
       return;
     }
 
@@ -84,10 +93,10 @@ export default function Plans() {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          planName: selectedPlan.title,
+          planName: selectedPlan.name,
           amount: Number(amount),
-          roi: Number(selectedPlan.roi),
-          duration: Number(selectedPlan.duration)
+          roi: selectedTerm.roi,
+          duration: selectedTerm.days
         })
       });
 
@@ -112,7 +121,7 @@ export default function Plans() {
     <div className="space-y-8">
       <PageHeader
         title="Investment opportunities"
-        description="These are the opportunities currently offered. Review the terms shown here. The stated rate and term are what the investment request records on your account. Returns are not guaranteed."
+        description="Named opportunities run from $300 to $1,000,000. Custom is only for an amount above $1,000,000, with one of the terms below. The rate and term shown are what the request records. Returns are not guaranteed."
       />
 
       {selectedPlan && (
@@ -123,10 +132,10 @@ export default function Plans() {
         >
           <div className="flex justify-between items-start mb-6">
             <div>
-              <h3 className="text-2xl font-bold text-white mb-2">Confirm Investment</h3>
-              <p className="text-blue-200">You are investing in the <span className="text-nexus-gold font-bold">{selectedPlan.title}</span> plan.</p>
+              <h3 className="text-2xl font-bold text-white mb-2">Confirm investment</h3>
+              <p className="text-slate-300">You are opening <span className="font-bold text-white">{selectedPlan.name}</span>.</p>
             </div>
-            <button onClick={() => setSelectedPlan(null)} className="text-slate-400 hover:text-white">✕</button>
+            <button type="button" onClick={() => setSelectedPlan(null)} className="btn btn-secondary" aria-label="Close">Close</button>
           </div>
 
           {error && (
@@ -145,32 +154,55 @@ export default function Plans() {
 
           <div className="space-y-6">
             <div>
-              <label className="block text-xs uppercase tracking-wider text-blue-300 mb-2">Investment Amount (USD)</label>
+              <label className="field-label" htmlFor="investment-amount">Amount (USD)</label>
               <input 
+                id="investment-amount"
                 type="number" 
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                min={selectedPlan.minInvest}
-                className="w-full bg-nexus-dark border border-white/10 rounded-lg p-4 text-white text-xl font-bold focus:border-nexus-gold outline-none transition-colors"
+                min={selectedPlan.above ? undefined : selectedPlan.min}
+                max={selectedPlan.above ? undefined : selectedPlan.max ?? undefined}
+                step="0.01"
+                placeholder={selectedPlan.above ? `Above ${dollars(selectedPlan.min)}` : undefined}
+                className="field text-xl font-bold"
               />
-              <p className="text-xs text-slate-400 mt-2">Minimum: ${selectedPlan.minInvest.toLocaleString()}</p>
+              <p className="text-xs text-slate-400 mt-2">{amountLabel(selectedPlan)}</p>
             </div>
+
+            {selectedPlan.custom ? (
+              <div>
+                <label className="field-label" htmlFor="custom-term">Term</label>
+                <select
+                  id="custom-term"
+                  className="field"
+                  value={selectedTerm?.days || ''}
+                  onChange={(event) => setSelectedTerm(terms.find((term) => term.days === Number(event.target.value)) || null)}
+                >
+                  {terms.map((term) => (
+                    <option key={term.days} value={term.days}>{term.days} days · {term.roi}% recorded rate</option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
 
             <div className="bg-white/5 rounded-lg p-4 space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-slate-400">Expected ROI</span>
-                <span className="text-emerald-400 font-bold">+{selectedPlan.roi}%</span>
+                <span className="text-slate-400">Recorded rate</span>
+                <span className="text-white font-bold">{selectedTerm ? `${selectedTerm.roi}%` : '—'}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-slate-400">Duration</span>
-                <span className="text-white">{selectedPlan.duration} Days</span>
+                <span className="text-white">{selectedTerm ? `${selectedTerm.days} days` : '—'}</span>
               </div>
               <div className="flex justify-between text-sm pt-2 border-t border-white/10">
-                <span className="text-slate-400">Estimated Return</span>
-                <span className="text-nexus-gold font-bold">
-                  ${(Number(amount) * (1 + Number(selectedPlan.roi) / 100)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <span className="text-slate-400">Capital plus the stated rate</span>
+                <span className="text-white font-bold">
+                  {selectedTerm && Number.isFinite(Number(amount))
+                    ? `$${(Number(amount) * (1 + selectedTerm.roi / 100)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                    : '—'}
                 </span>
               </div>
+              <p className="text-xs text-slate-400">This applies the recorded rate to the amount. It is not a guarantee.</p>
             </div>
 
             <button 
@@ -184,50 +216,39 @@ export default function Plans() {
         </motion.div>
       )}
 
-      <div className="grid md:grid-cols-3 gap-8">
-        <PlanCard 
-          title="Starter Growth" 
-          roi="12.5" 
-          duration="30" 
-          minInvest="500" 
-          onInvest={handleInvestClick}
-          features={[
-            "Daily profit accrual",
-            "Capital returned at end of term",
-            "24/7 Support access",
-            "Basic market insights"
-          ]} 
-        />
-        <PlanCard 
-          title="Wealth Builder" 
-          roi="28.4" 
-          duration="90" 
-          minInvest="5,000" 
-          recommended={true}
-          onInvest={handleInvestClick}
-          features={[
-            "Compounded daily returns",
-            "Priority withdrawal processing",
-            "Dedicated account manager",
-            "Advanced portfolio rebalancing",
-            "Weekly strategy reports"
-          ]} 
-        />
-        <PlanCard 
-          title="Institutional Elite" 
-          roi="45.0" 
-          duration="180" 
-          minInvest="25,000" 
-          onInvest={handleInvestClick}
-          features={[
-            "Maximum yield strategy",
-            "Private equity access",
-            "Tax-efficient structuring",
-            "Direct access to analysts",
-            "Custom risk parameters",
-            "VIP event invitations"
-          ]} 
-        />
+      {listError && <Alert tone="error">{listError}</Alert>}
+
+      <div className="panel overflow-hidden">
+        <table className="data-table w-full text-left">
+          <thead>
+            <tr>
+              <th>Opportunity</th>
+              <th>Amount</th>
+              <th>Term</th>
+              <th>Recorded rate</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {loadingList ? (
+              <tr><td colSpan={5} className="px-4 py-8 text-sm text-slate-400">Loading opportunities...</td></tr>
+            ) : opportunities.length === 0 ? (
+              <tr><td colSpan={5} className="px-4 py-8 text-sm text-slate-400">No opportunities are available.</td></tr>
+            ) : opportunities.map((plan) => (
+              <tr key={plan.name}>
+                <td className="font-medium text-white" data-label="Opportunity">{plan.name}</td>
+                <td data-label="Amount">{amountLabel(plan)}</td>
+                <td data-label="Term">{plan.custom ? '30, 90, or 180 days' : `${plan.days} days`}</td>
+                <td data-label="Recorded rate">{plan.custom ? 'Chosen with the term' : `${plan.roi}%`}</td>
+                <td data-label="Action">
+                  <button type="button" className="btn btn-primary" onClick={() => openPlan(plan)}>
+                    {plan.custom ? 'Choose amount' : 'Invest'} <ArrowRight className="h-4 w-4" />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       {/* Why Choose Us Section */}

@@ -2,6 +2,7 @@ import express from 'express';
 import db from '../db.ts';
 import { authenticateToken } from './auth.ts';
 import { recordActivity } from '../utils/activity.ts';
+import { listOpportunities, resolveOpportunity } from '../opportunities.ts';
 import axios from 'axios';
 
 const router = express.Router();
@@ -74,15 +75,19 @@ router.get('/portfolio', authenticateToken, (req: any, res) => {
   }
 });
 
+router.get('/opportunities', authenticateToken, (_req, res) => {
+  res.json(listOpportunities());
+});
+
 // Create investment
 router.post('/invest', authenticateToken, (req: any, res) => {
   try {
     const userId = req.user.id;
-    const { planName, amount, roi, duration } = req.body;
-
-    if (!amount || amount <= 0) {
-      return res.status(400).json({ error: 'Invalid amount' });
+    const resolved = resolveOpportunity(req.body.planName, req.body.amount, req.body.roi, req.body.duration);
+    if ('error' in resolved) {
+      return res.status(400).json({ error: resolved.error });
     }
+    const { planName, amount, roi, duration } = resolved;
 
     const user = db.prepare('SELECT balance FROM users WHERE id = ?').get(userId) as any;
     if (user.balance < amount) {
@@ -91,7 +96,7 @@ router.post('/invest', authenticateToken, (req: any, res) => {
 
     const invId = 'INV' + Math.random().toString(36).substr(2, 9).toUpperCase();
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + parseInt(duration));
+    expiresAt.setDate(expiresAt.getDate() + duration);
     
     // Deduct balance
     db.prepare('UPDATE users SET balance = balance - ? WHERE id = ?').run(amount, userId);
