@@ -62,7 +62,9 @@ export default function Withdraw() {
         throw new Error(data.error || 'Withdrawal request failed');
       }
 
-      setSuccess(`Withdrawal request submitted successfully! Transaction ID: ${data.txId}`);
+      setSuccess(data.noticeSent
+        ? `Withdrawal request ${data.txId} is pending. A notice has been sent to your email.`
+        : `Withdrawal request ${data.txId} is pending. The notice email could not be sent.`);
       setAmount('');
       setAddress('');
       setBalance(prev => prev - Number(amount));
@@ -137,9 +139,11 @@ export default function Withdraw() {
 
         <div className="p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-yellow-500 shrink-0 mt-0.5" />
-          <p className="text-sm text-yellow-200">
-            Withdrawals are processed manually for security. Please allow up to 24 hours for approval. Ensure the wallet address is correct; transactions cannot be reversed.
-          </p>
+          <div className="space-y-3 text-sm text-yellow-200">
+            <p><strong>Withdrawal notice.</strong> All withdrawal requests are processed exclusively after the trading session has officially ended.</p>
+            <p><strong>Service fee + VAT.</strong> A 10% service fee, plus applicable VAT, will be charged on the net profits earned from trading. This fee covers trade execution, account management, and professional support services.</p>
+            <p>Ensure the wallet address is correct. A sent transaction cannot be reversed.</p>
+          </div>
         </div>
 
         <button 

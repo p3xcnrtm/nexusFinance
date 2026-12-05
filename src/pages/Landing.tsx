@@ -503,7 +503,7 @@ export default function Landing() {
         </div>
         <div className="border-t border-nexus-line px-4 py-5 text-center text-xs leading-5 text-nexus-muted">
           <p>© 2026 Nexus Edge. All rights reserved.</p>
-          <p className="mx-auto mt-2 max-w-3xl">Investment involves risk. The value of investments may rise or fall, and investors may receive less than their original capital. Past performance is not indicative of future results.</p>
+          <p className="mx-auto mt-2 max-w-3xl">Nexus Edge policy is to keep client capital on the account, release it only after a request is reviewed, and show the recorded terms before a position is opened. An investment can still rise or fall, and an investor may receive less than the capital committed. Past results are not a promise of future results.</p>
         </div>
       </footer>
     </div>

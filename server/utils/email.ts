@@ -26,7 +26,7 @@ const MailComposer = require('nodemailer/lib/mail-composer') as new (options: {
 const EHLO = 'nexusedge.local';
 let missingSmtpLogged = false;
 
-const SENDER_NAME = 'Nexus Edge';
+const SENDER_NAME = 'Nexus Edge Finance';
 const configured = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
 const bareAddress = (value: string) => {

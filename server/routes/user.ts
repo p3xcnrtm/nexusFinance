@@ -2,6 +2,7 @@ import express from 'express';
 import db from '../db.ts';
 import { authenticateToken } from './auth.ts';
 import { recordActivity } from '../utils/activity.ts';
+import { sendEmail } from '../utils/email.ts';
 import { listOpportunities, resolveOpportunity } from '../opportunities.ts';
 import axios from 'axios';
 
@@ -229,34 +230,60 @@ router.post('/nowpayments/ipn', async (req, res) => {
   }
 });
 
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char
+));
+
 // Create withdrawal
-router.post('/withdraw', authenticateToken, (req: any, res) => {
+router.post('/withdraw', authenticateToken, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const { amount, asset } = req.body;
+    const { amount, asset, address } = req.body;
+    const requestedAsset = typeof asset === 'string' && asset.trim() ? asset.trim() : 'USD';
 
     if (!amount || amount <= 0) {
       return res.status(400).json({ error: 'Invalid amount' });
     }
 
-    const user = db.prepare('SELECT balance FROM users WHERE id = ?').get(userId) as any;
+    const user = db.prepare('SELECT fullName, email, balance FROM users WHERE id = ?').get(userId) as any;
     if (user.balance < amount) {
       return res.status(400).json({ error: 'Insufficient balance' });
     }
 
     const txId = 'TXN' + Math.random().toString(36).substr(2, 9).toUpperCase();
-    
+    const formattedAmount = Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const destination = typeof address === 'string' ? address.trim() : '';
+
     db.prepare(`
       INSERT INTO transactions (id, userId, type, amount, asset, status)
       VALUES (?, ?, 'withdrawal', ?, ?, 'Pending')
-    `).run(txId, userId, amount, asset || 'USD');
+    `).run(txId, userId, amount, requestedAsset);
 
     // Deduct balance immediately for pending withdrawal
     db.prepare('UPDATE users SET balance = balance - ? WHERE id = ?').run(amount, userId);
-    recordActivity(userId, 'Withdrawal requested', `$${Number(amount).toFixed(2)} ${asset || 'USD'} · ${txId}`);
+    recordActivity(userId, 'Withdrawal requested', `$${Number(amount).toFixed(2)} ${requestedAsset} · ${txId}`);
 
-    res.json({ message: 'Withdrawal request submitted successfully', txId });
+    const emailHtml = `
+      <h2>Withdrawal notice</h2>
+      <p>Hello ${escapeHtml(user.fullName || 'there')},</p>
+      <p>Your withdrawal request <strong>${escapeHtml(txId)}</strong> for <strong>$${escapeHtml(formattedAmount)}</strong> in ${escapeHtml(requestedAsset)} has been received and is pending review.${destination ? ` Destination: ${escapeHtml(destination)}.` : ''}</p>
+      <h3>WITHDRAWAL NOTICE</h3>
+      <p>All withdrawal requests are processed exclusively after the trading session has officially ended.</p>
+      <h3>SERVICE FEE + VAT</h3>
+      <p>A 10% service fee, plus applicable VAT, will be charged on the net profits earned from trading. This fee covers trade execution, account management, and professional support services.</p>
+    `;
+    const noticeSent = await sendEmail(user.email, 'Withdrawal notice — Nexus Edge', emailHtml);
+    if (!noticeSent) console.error(`Withdrawal notice for ${txId} was not sent to ${user.email}`);
+
+    res.json({
+      message: noticeSent
+        ? 'Withdrawal request submitted successfully. A notice has been sent to your email.'
+        : 'Withdrawal request submitted successfully. The notice email could not be sent.',
+      txId,
+      noticeSent,
+    });
   } catch (error) {
+    console.error('Withdrawal error:', error);
     res.status(500).json({ error: 'Failed to process withdrawal' });
   }
 });
