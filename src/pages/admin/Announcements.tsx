@@ -6,7 +6,7 @@ export default function Announcements() {
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [target, setTarget] = useState('all');
-  const [isSent, setIsSent] = useState(false);
+  const [isSent, setIsSent] = useState('');
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [error, setError] = useState('');
 
@@ -38,8 +38,8 @@ export default function Announcements() {
       });
 
       if (res.ok) {
-        setIsSent(true);
-        setTimeout(() => setIsSent(false), 3000);
+        const data = await res.json();
+        setIsSent(`Sent to ${data.recipients} accounts. ${data.notified} emails were delivered.`);
         setTitle('');
         setMessage('');
         setTarget('all');
@@ -75,10 +75,9 @@ export default function Announcements() {
           <motion.div 
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="absolute top-4 right-4 bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-bold shadow-lg"
+            className="mb-4 bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-bold"
           >
-            <CheckCircle className="w-4 h-4" /> Announcement Sent Successfully!
+            <CheckCircle className="w-4 h-4 shrink-0" /> {isSent}
           </motion.div>
         )}
 
@@ -102,10 +101,9 @@ export default function Announcements() {
               onChange={(e) => setTarget(e.target.value)}
               className="w-full bg-nexus-dark border border-white/10 rounded-lg p-3 text-white focus:border-red-500 outline-none transition-colors"
             >
-              <option value="all">All Users</option>
-              <option value="active">Active Investors Only</option>
-              <option value="vip">VIP Members</option>
-              <option value="new">New Registrations (Last 7 Days)</option>
+              <option value="all">All accounts</option>
+              <option value="active">Accounts with an active investment</option>
+              <option value="recent">Accounts opened in the last 7 days</option>
             </select>
           </div>
 
@@ -143,7 +141,8 @@ export default function Announcements() {
             <div key={i} className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/5 hover:bg-white/10 transition-colors">
               <div>
                 <p className="text-white font-medium">{item.title}</p>
-                <p className="text-xs text-slate-400">Sent to: {item.target === 'all' ? 'All Users' : item.target} • {new Date(item.createdAt).toLocaleString()}</p>
+                <p className="mt-1 text-sm text-slate-300">{item.message}</p>
+                <p className="text-xs text-slate-400">Sent to {item.recipients ?? 0} accounts · {item.target} · {new Date(item.createdAt).toLocaleString()}</p>
               </div>
               <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded uppercase tracking-wider">{item.status}</span>
             </div>

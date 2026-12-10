@@ -24,6 +24,13 @@ async function startServer() {
   if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
+  app.use('/uploads', (req, res, next) => {
+    if (req.path === '/kyc' || req.path.startsWith('/kyc/')) {
+      res.status(404).end();
+      return;
+    }
+    next();
+  });
   app.use('/uploads', express.static(uploadsDir));
 
   app.use('/api', (_req, res, next) => {

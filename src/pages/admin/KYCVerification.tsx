@@ -8,6 +8,7 @@ export default function KYCVerification() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
 
   useEffect(() => {
     fetchKycRequests();
@@ -75,12 +76,13 @@ export default function KYCVerification() {
   return (
     <div className="space-y-8">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold text-white">KYC Verification</h1>
-        <div className="flex gap-2">
-          <button className="px-4 py-2 bg-nexus-navy border border-white/10 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors">
-            Filter Status
-          </button>
-        </div>
+        <h1 className="text-3xl font-bold text-white">Verification</h1>
+        <label className="text-sm text-slate-400">
+          Status
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="ml-2 rounded-lg border border-white/10 bg-nexus-navy px-3 py-2 text-white">
+            {['All', 'Pending', 'Approved', 'Rejected'].map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </label>
       </div>
 
       {error && (
@@ -109,11 +111,11 @@ export default function KYCVerification() {
               <tr>
                 <td colSpan={5} className="px-6 py-8 text-center text-slate-400">Loading KYC requests...</td>
               </tr>
-            ) : kycRequests.length === 0 ? (
+            ) : kycRequests.filter((request) => statusFilter === 'All' || request.status === statusFilter).length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-6 py-8 text-center text-slate-400">No KYC requests found.</td>
+                <td colSpan={5} className="px-6 py-8 text-center text-slate-400">No verification requests found.</td>
               </tr>
-            ) : kycRequests.map((request) => (
+            ) : kycRequests.filter((request) => statusFilter === 'All' || request.status === statusFilter).map((request) => (
               <tr key={request.id} className="hover:bg-white/5 transition-colors group">
                 <td className="px-6 py-4 font-medium text-white" data-label="User">
                   <div>{request.userName}</div>
@@ -177,6 +179,7 @@ export default function KYCVerification() {
               <div>
                 <h3 className="text-xl font-bold text-white">KYC Documents</h3>
                 <p className="text-sm text-slate-400">Reviewing submission for <span className="text-white font-bold">{selectedRequest.userName}</span></p>
+                <p className="mt-2 text-sm text-slate-300">{selectedRequest.legalName} · {selectedRequest.dateOfBirth} · {selectedRequest.address}</p>
               </div>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white">
                 <XCircle className="w-6 h-6" />

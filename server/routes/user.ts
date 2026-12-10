@@ -1,10 +1,37 @@
 import express from 'express';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import multer from 'multer';
 import db from '../db.ts';
 import { authenticateToken } from './auth.ts';
 import { recordActivity } from '../utils/activity.ts';
 import { sendEmail } from '../utils/email.ts';
 import { listOpportunities, resolveOpportunity } from '../opportunities.ts';
 import axios from 'axios';
+
+const kycDir = path.join(process.cwd(), 'uploads', 'kyc');
+fs.mkdirSync(kycDir, { recursive: true });
+
+const kycUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, callback) => callback(null, kycDir),
+    filename: (_req, file, callback) => {
+      const extension = path.extname(file.originalname).toLowerCase();
+      const safe = extension === '.png' || extension === '.webp' ? extension : '.jpg';
+      callback(null, `${crypto.randomBytes(16).toString('hex')}${safe}`);
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024, files: 3 },
+  fileFilter: (_req, file, callback) => {
+    if (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) callback(null, true);
+    else callback(new Error('Upload a JPG, PNG, or WebP image.'));
+  },
+}).fields([
+  { name: 'front', maxCount: 1 },
+  { name: 'back', maxCount: 1 },
+  { name: 'selfie', maxCount: 1 },
+]);
 
 const router = express.Router();
 
@@ -374,6 +401,93 @@ router.post('/tickets/:id/messages', authenticateToken, (req: any, res) => {
   } catch (error) {
     res.status(500).json({ error: 'Failed to send message' });
   }
+});
+
+const documentTypes = ['Passport', "Driver's license", 'National ID'] as const;
+
+router.get('/kyc', authenticateToken, (req: any, res) => {
+  const user = db.prepare('SELECT kycStatus FROM users WHERE id = ?').get(req.user.id) as { kycStatus: string } | undefined;
+  const submission = db.prepare(`
+    SELECT id, documentType, legalName, dateOfBirth, address, status, createdAt
+    FROM kyc_documents WHERE userId = ? ORDER BY id DESC LIMIT 1
+  `).get(req.user.id);
+  res.json({ status: user?.kycStatus || 'Unverified', submission });
+});
+
+router.post('/kyc', authenticateToken, (req: any, res) => {
+  kycUpload(req, res, (error) => {
+    const files = (req.files || {}) as Record<string, Express.Multer.File[]>;
+    const saved = ['front', 'back', 'selfie'].map((key) => files[key]?.[0]?.path).filter(Boolean) as string[];
+    const cleanup = () => {
+      for (const file of saved) fs.rmSync(file, { force: true });
+    };
+    if (error) {
+      cleanup();
+      const message = error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE'
+        ? 'Each document must be 5 MB or smaller.'
+        : error.message || 'The documents could not be uploaded.';
+      return res.status(400).json({ error: message });
+    }
+
+    try {
+      const legalName = String(req.body.legalName || '').trim();
+      const dateOfBirth = String(req.body.dateOfBirth || '').trim();
+      const address = String(req.body.address || '').trim();
+      const documentType = String(req.body.documentType || '');
+      const born = new Date(`${dateOfBirth}T00:00:00`);
+      if (!legalName || legalName.length > 120 || !address || address.length > 300 || !documentTypes.includes(documentType as typeof documentTypes[number])) {
+        cleanup();
+        return res.status(400).json({ error: 'Enter your legal name, address, and document type.' });
+      }
+      if (Number.isNaN(born.getTime()) || born.getTime() > Date.now()) {
+        cleanup();
+        return res.status(400).json({ error: 'Enter a valid date of birth.' });
+      }
+      const front = files.front?.[0];
+      const back = files.back?.[0];
+      const selfie = files.selfie?.[0];
+      if (!front || !back || !selfie) {
+        cleanup();
+        return res.status(400).json({ error: 'Upload the front, the back, and the selfie.' });
+      }
+
+      const pending = db.prepare("SELECT id FROM kyc_documents WHERE userId = ? AND status = 'Pending'").get(req.user.id);
+      if (pending) {
+        cleanup();
+        return res.status(400).json({ error: 'A verification is already waiting for review.' });
+      }
+
+      const relative = (file: Express.Multer.File) => `kyc/${file.filename}`;
+      db.prepare(`
+        INSERT INTO kyc_documents (userId, documentType, frontImage, backImage, selfieImage, legalName, dateOfBirth, address, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
+      `).run(req.user.id, documentType, relative(front), relative(back), relative(selfie), legalName, dateOfBirth, address);
+      db.prepare("UPDATE users SET kycStatus = 'Pending' WHERE id = ?").run(req.user.id);
+      recordActivity(req.user.id, 'Verification submitted', documentType);
+      res.status(201).json({ message: 'Verification submitted for review', status: 'Pending' });
+    } catch (failure) {
+      cleanup();
+      console.error('Verification upload failed:', failure);
+      res.status(500).json({ error: 'The verification could not be submitted.' });
+    }
+  });
+});
+
+router.get('/announcements', authenticateToken, (req: any, res) => {
+  const announcements = db.prepare(`
+    SELECT a.id, a.title, a.message, a.createdAt
+    FROM announcements a
+    WHERE EXISTS (
+      SELECT 1 FROM announcement_recipients r
+      WHERE r.announcementId = a.id AND r.userId = ?
+    )
+    OR (
+      a.target = 'all'
+      AND NOT EXISTS (SELECT 1 FROM announcement_recipients r WHERE r.announcementId = a.id)
+    )
+    ORDER BY a.createdAt DESC
+  `).all(req.user.id);
+  res.json(announcements);
 });
 
 export default router;

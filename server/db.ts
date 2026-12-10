@@ -151,6 +151,22 @@ try {
   db.exec("ALTER TABLE users ADD COLUMN profit REAL DEFAULT 0;");
 } catch (e) {}
 
+for (const column of ['legalName TEXT', 'dateOfBirth TEXT', 'address TEXT']) {
+  try {
+    db.exec(`ALTER TABLE kyc_documents ADD COLUMN ${column};`);
+  } catch (e) {}
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS announcement_recipients (
+    announcementId INTEGER NOT NULL,
+    userId INTEGER NOT NULL,
+    PRIMARY KEY (announcementId, userId),
+    FOREIGN KEY(announcementId) REFERENCES announcements(id),
+    FOREIGN KEY(userId) REFERENCES users(id)
+  );
+`);
+
 // Seed default admin user if it doesn't exist
 const adminExists = db.prepare("SELECT * FROM users WHERE email = 'admin@nexusedge.finance'").get();
 

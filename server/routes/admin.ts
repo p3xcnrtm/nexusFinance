@@ -4,6 +4,7 @@ import path from 'path';
 import db from '../db.ts';
 import { authenticateToken } from './auth.ts';
 import { recordActivity } from '../utils/activity.ts';
+import { sendEmail } from '../utils/email.ts';
 
 const router = express.Router();
 
@@ -194,9 +195,9 @@ router.post('/users/:id/status', authenticateToken, isAdmin, (req: any, res) => 
 });
 
 function removeUpload(value: unknown) {
-  if (typeof value !== 'string' || !value.trim()) return;
+  if (typeof value !== 'string' || !value.trim() || value.includes('..')) return;
   const uploads = path.resolve(process.cwd(), 'uploads');
-  const file = path.resolve(uploads, path.basename(value));
+  const file = path.resolve(uploads, value.replace(/^\/+/, ''));
   if (file !== uploads && file.startsWith(`${uploads}${path.sep}`) && fs.existsSync(file)) {
     fs.unlinkSync(file);
   }
@@ -255,11 +256,31 @@ router.get('/kyc', authenticateToken, isAdmin, (req: any, res) => {
       FROM kyc_documents k 
       JOIN users u ON k.userId = u.id 
       ORDER BY k.createdAt DESC
-    `).all();
-    res.json(documents);
+    `).all() as Array<Record<string, unknown>>;
+    res.json(documents.map((document) => ({
+      ...document,
+      frontImage: document.frontImage ? `/api/admin/kyc/${document.id}/file/front` : null,
+      backImage: document.backImage ? `/api/admin/kyc/${document.id}/file/back` : null,
+      selfieImage: document.selfieImage ? `/api/admin/kyc/${document.id}/file/selfie` : null,
+    })));
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch KYC documents' });
   }
+});
+
+const kycFileColumn = { front: 'frontImage', back: 'backImage', selfie: 'selfieImage' } as const;
+
+router.get('/kyc/:id/file/:side', authenticateToken, isAdmin, (req: any, res) => {
+  const column = kycFileColumn[req.params.side as keyof typeof kycFileColumn];
+  if (!column) return res.status(404).end();
+  const document = db.prepare(`SELECT ${column} AS file FROM kyc_documents WHERE id = ?`).get(req.params.id) as { file?: string } | undefined;
+  const relative = document?.file || '';
+  if (!/^kyc\/[a-f0-9]+\.(jpg|png|webp)$/.test(relative)) return res.status(404).end();
+  const file = path.resolve(process.cwd(), 'uploads', relative);
+  if (!file.startsWith(path.resolve(process.cwd(), 'uploads', 'kyc') + path.sep) || !fs.existsSync(file)) {
+    return res.status(404).end();
+  }
+  res.sendFile(file);
 });
 
 // Approve KYC
@@ -302,10 +323,42 @@ router.post('/kyc/:id/reject', authenticateToken, isAdmin, (req: any, res) => {
   }
 });
 
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char
+));
+
+const announcementTargets = ['all', 'active', 'recent'] as const;
+
+function announcementAudience(target: string) {
+  if (target === 'active') {
+    return db.prepare(`
+      SELECT DISTINCT u.id, u.email, u.fullName
+      FROM users u
+      JOIN investments i ON i.userId = u.id AND i.status = 'Active'
+      WHERE u.role != 'admin'
+    `).all() as Array<{ id: number; email: string; fullName: string }>;
+  }
+  if (target === 'recent') {
+    return db.prepare(`
+      SELECT id, email, fullName FROM users
+      WHERE role != 'admin' AND datetime(createdAt) >= datetime('now', '-7 days')
+    `).all() as Array<{ id: number; email: string; fullName: string }>;
+  }
+  return db.prepare(`
+    SELECT id, email, fullName FROM users WHERE role != 'admin'
+  `).all() as Array<{ id: number; email: string; fullName: string }>;
+}
+
 // Get all announcements
 router.get('/announcements', authenticateToken, isAdmin, (req: any, res) => {
   try {
-    const announcements = db.prepare('SELECT * FROM announcements ORDER BY createdAt DESC').all();
+    const announcements = db.prepare(`
+      SELECT a.*, (
+        SELECT COUNT(*) FROM announcement_recipients r WHERE r.announcementId = a.id
+      ) AS recipients
+      FROM announcements a
+      ORDER BY a.createdAt DESC
+    `).all();
     res.json(announcements);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch announcements' });
@@ -313,20 +366,50 @@ router.get('/announcements', authenticateToken, isAdmin, (req: any, res) => {
 });
 
 // Create announcement
-router.post('/announcements', authenticateToken, isAdmin, (req: any, res) => {
+router.post('/announcements', authenticateToken, isAdmin, async (req: any, res) => {
   try {
-    const { title, message, target } = req.body;
-    
+    const title = String(req.body.title || '').trim();
+    const message = String(req.body.message || '').trim();
+    const target = String(req.body.target || 'all');
+
     if (!title || !message) {
-      return res.status(400).json({ error: 'Title and message are required' });
+      return res.status(400).json({ error: 'Enter a title and a message.' });
+    }
+    if (title.length > 160 || message.length > 5000) {
+      return res.status(400).json({ error: 'That announcement is too long.' });
+    }
+    if (!announcementTargets.includes(target as typeof announcementTargets[number])) {
+      return res.status(400).json({ error: 'Choose who should receive the announcement.' });
     }
 
-    const stmt = db.prepare('INSERT INTO announcements (title, message, target) VALUES (?, ?, ?)');
-    const info = stmt.run(title, message, target || 'all');
-    recordActivity(req.user.id, 'Announcement sent', title);
-    
-    res.json({ message: 'Announcement created successfully', id: info.lastInsertRowid });
+    const audience = announcementAudience(target).filter((person) => person.email);
+    const info = db.prepare('INSERT INTO announcements (title, message, target) VALUES (?, ?, ?)').run(title, message, target);
+    const announcementId = Number(info.lastInsertRowid);
+    const assign = db.prepare('INSERT INTO announcement_recipients (announcementId, userId) VALUES (?, ?)');
+    const saveRecipients = db.transaction((people: Array<{ id: number }>) => {
+      for (const person of people) assign.run(announcementId, person.id);
+    });
+    saveRecipients(audience);
+
+    let notified = 0;
+    for (const person of audience) {
+      const delivered = await sendEmail(
+        person.email,
+        `${title} — Nexus Edge Finance`,
+        `<h2>${escapeHtml(title)}</h2><p>Hello ${escapeHtml(person.fullName || 'there')},</p><p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>`,
+      );
+      if (delivered) notified += 1;
+    }
+    recordActivity(req.user.id, 'Announcement sent', `${title} · ${audience.length} accounts`);
+
+    res.json({
+      message: 'Announcement sent',
+      id: announcementId,
+      recipients: audience.length,
+      notified,
+    });
   } catch (error) {
+    console.error('Announcement failed:', error);
     res.status(500).json({ error: 'Failed to create announcement' });
   }
 });
