@@ -7,6 +7,7 @@ type Transaction = {
   userEmail: string;
   userBalance: number;
   amount: number;
+  fee?: number;
   asset: string;
   status: string;
   createdAt: string;
@@ -87,7 +88,11 @@ export default function TransactionReview({
       return `This leaves ${row.userName}'s available balance at $${money(balance)}.`;
     }
     if (action === 'approve') {
-      return `This confirms the payout. $${money(amount)} is already held, so the available balance stays $${money(balance)}.`;
+      const fee = Number(row.fee) || 0;
+      const payout = Math.max(0, amount - fee);
+      return fee > 0
+        ? `This confirms a payout of $${money(payout)}. The 10% fee of $${money(fee)} stays out of the $${money(amount)} already held, so the available balance stays $${money(balance)}.`
+        : `This confirms the payout. $${money(amount)} is already held, so the available balance stays $${money(balance)}.`;
     }
     return `This returns $${money(amount)} to ${row.userName}. The available balance becomes $${money(balance + amount)}.`;
   };
@@ -117,7 +122,12 @@ export default function TransactionReview({
                     {row.id} · {row.asset || 'USD'} · {new Date(row.createdAt).toLocaleString()}
                   </p>
                 </div>
-                <p className="num text-2xl text-white">${money(row.amount)}</p>
+                <div className="text-right">
+                  <p className="num text-2xl text-white">${money(type === 'withdrawal' ? Math.max(0, Number(row.amount) - (Number(row.fee) || 0)) : row.amount)}</p>
+                  {type === 'withdrawal' && Number(row.fee) > 0 && (
+                    <p className="mt-1 text-xs text-slate-400">Payout after a 10% fee of ${money(row.fee)}. ${money(row.amount)} is held.</p>
+                  )}
+                </div>
               </div>
               <p className="mt-4 text-sm text-slate-400">
                 Current available balance ${money(row.userBalance)}.
@@ -172,7 +182,10 @@ export default function TransactionReview({
                     <div className="text-xs text-slate-500">{row.userEmail}</div>
                   </td>
                   <td className="num text-slate-400" data-label="Reference">{row.id}</td>
-                  <td className="num text-white" data-label="Amount">${money(row.amount)}</td>
+                  <td className="num text-white" data-label="Amount">
+                    ${money(type === 'withdrawal' ? Math.max(0, Number(row.amount) - (Number(row.fee) || 0)) : row.amount)}
+                    {type === 'withdrawal' && Number(row.fee) > 0 && <span className="mt-1 block text-xs font-normal text-slate-400">Fee ${money(row.fee)}</span>}
+                  </td>
                   <td className="text-slate-400" data-label="When">{new Date(row.createdAt).toLocaleDateString()}</td>
                   <td data-label="Status"><span className={statusBadge(row.status)}>{row.status}</span></td>
                 </tr>

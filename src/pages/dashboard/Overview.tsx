@@ -197,7 +197,10 @@ export default function Overview() {
                   <td className="num text-slate-400" data-label="Reference">{tx.id}</td>
                   <td className="capitalize text-white" data-label="Type">{tx.type}</td>
                   <td className="text-slate-400" data-label="Date">{new Date(tx.createdAt).toLocaleDateString()}</td>
-                  <td className="num text-white" data-label="Amount">{tx.type === 'withdrawal' ? '−' : '+'}${money(tx.amount)}</td>
+                  <td className="num text-white" data-label="Amount">
+                    {tx.type === 'withdrawal' ? '−' : '+'}${money(tx.amount)}
+                    {tx.type === 'withdrawal' && Number(tx.fee) > 0 && <span className="mt-1 block text-xs font-normal text-slate-400">10% fee ${money(tx.fee)}</span>}
+                  </td>
                   <td data-label="Status"><span className={statusBadge(tx.status)}>{tx.status}</span></td>
                 </tr>
               )) : (

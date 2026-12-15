@@ -109,7 +109,10 @@ export default function History() {
                     </td>
                     <td className="text-slate-400" data-label="Date">{new Date(tx.createdAt).toLocaleDateString()}</td>
                     <td className="text-slate-300" data-label="Asset">{tx.asset || 'USD'}</td>
-                    <td className="num text-white" data-label="Amount">{tx.type === 'deposit' || (tx.type === 'profit' && Number(tx.amount) >= 0) ? '+' : '−'}${money(Math.abs(Number(tx.amount) || 0))}</td>
+                    <td className="num text-white" data-label="Amount">
+                      {tx.type === 'deposit' || (tx.type === 'profit' && Number(tx.amount) >= 0) ? '+' : '−'}${money(Math.abs(Number(tx.amount) || 0))}
+                      {tx.type === 'withdrawal' && Number(tx.fee) > 0 && <span className="mt-1 block text-xs font-normal text-slate-400">10% fee ${money(tx.fee)} · sent ${money(Math.max(0, Number(tx.amount) - Number(tx.fee)))}</span>}
+                    </td>
                     <td data-label="Status"><span className={statusBadge(tx.status)}>{tx.status}</span></td>
                   </tr>
                 ))

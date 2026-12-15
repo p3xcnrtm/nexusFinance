@@ -4,6 +4,13 @@ import { ArrowUpRight, AlertCircle, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Alert, PageHeader, money } from '../../components/ui';
 
+const withdrawalCharge = (raw: number) => {
+  const grossCents = Math.round(raw * 100);
+  if (!Number.isFinite(grossCents) || grossCents <= 0) return null;
+  const feeCents = Math.round(grossCents * 10 / 100);
+  return { gross: grossCents / 100, fee: feeCents / 100, net: (grossCents - feeCents) / 100 };
+};
+
 export default function Withdraw() {
   const [amount, setAmount] = useState('');
   const [address, setAddress] = useState('');
@@ -63,8 +70,8 @@ export default function Withdraw() {
       }
 
       setSuccess(data.noticeSent
-        ? `Withdrawal request ${data.txId} is pending. A notice has been sent to your email.`
-        : `Withdrawal request ${data.txId} is pending. The notice email could not be sent.`);
+        ? `Withdrawal request ${data.txId} is pending. A 10% fee of $${money(data.fee)} is kept, and $${money(data.payout)} is the amount to be sent. A notice has been sent to your email.`
+        : `Withdrawal request ${data.txId} is pending. A 10% fee of $${money(data.fee)} is kept, and $${money(data.payout)} is the amount to be sent. The notice email could not be sent.`);
       setAmount('');
       setAddress('');
       setBalance(prev => prev - Number(amount));
@@ -141,7 +148,12 @@ export default function Withdraw() {
           <AlertCircle className="w-5 h-5 text-yellow-500 shrink-0 mt-0.5" />
           <div className="space-y-3 text-sm text-yellow-200">
             <p><strong>Withdrawal notice.</strong> All withdrawal requests are processed exclusively after the trading session has officially ended.</p>
-            <p><strong>Service fee + VAT.</strong> A 10% service fee, plus applicable VAT, will be charged on the net profits earned from trading. This fee covers trade execution, account management, and professional support services.</p>
+            <p><strong>Withdrawal fee.</strong> A 10% fee is taken from the requested amount. The remainder is what is sent after the request is approved.</p>
+            {(() => {
+              const charge = withdrawalCharge(Number(amount));
+              if (!charge) return null;
+              return <p>This request holds ${money(charge.gross)}. The fee is ${money(charge.fee)}. The amount to be sent is ${money(charge.net)}.</p>;
+            })()}
             <p>Ensure the wallet address is correct. A sent transaction cannot be reversed.</p>
           </div>
         </div>

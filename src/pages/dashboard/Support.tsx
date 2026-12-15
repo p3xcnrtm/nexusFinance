@@ -167,7 +167,7 @@ export default function Support() {
                 />
                 <FAQItem 
                   question="What is the minimum withdrawal amount?" 
-                  answer="The minimum withdrawal amount is $50 equivalent in any supported cryptocurrency. There are no maximum limits for verified accounts." 
+                  answer="The minimum withdrawal amount is $50 equivalent in any supported cryptocurrency. A 10% fee is taken from the requested amount, and the remainder is what is sent after approval. There are no maximum limits for verified accounts." 
                 />
                 <FAQItem 
                   question="Are my funds secure?" 

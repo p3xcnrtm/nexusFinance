@@ -8,6 +8,7 @@ import { authenticateToken } from './auth.ts';
 import { recordActivity } from '../utils/activity.ts';
 import { sendEmail } from '../utils/email.ts';
 import { listOpportunities, resolveOpportunity } from '../opportunities.ts';
+import { withdrawalCharge } from '../withdrawal.ts';
 import axios from 'axios';
 
 const kycDir = path.join(process.cwd(), 'uploads', 'kyc');
@@ -268,36 +269,39 @@ router.post('/withdraw', authenticateToken, async (req: any, res) => {
     const { amount, asset, address } = req.body;
     const requestedAsset = typeof asset === 'string' && asset.trim() ? asset.trim() : 'USD';
 
-    if (!amount || amount <= 0) {
+    const charge = withdrawalCharge(Number(amount));
+    if (!charge) {
       return res.status(400).json({ error: 'Invalid amount' });
     }
 
     const user = db.prepare('SELECT fullName, email, balance FROM users WHERE id = ?').get(userId) as any;
-    if (user.balance < amount) {
+    if (user.balance < charge.gross) {
       return res.status(400).json({ error: 'Insufficient balance' });
     }
 
     const txId = 'TXN' + Math.random().toString(36).substr(2, 9).toUpperCase();
-    const formattedAmount = Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const moneyText = (value: number) => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const destination = typeof address === 'string' ? address.trim() : '';
 
     db.prepare(`
-      INSERT INTO transactions (id, userId, type, amount, asset, status)
-      VALUES (?, ?, 'withdrawal', ?, ?, 'Pending')
-    `).run(txId, userId, amount, requestedAsset);
+      INSERT INTO transactions (id, userId, type, amount, fee, asset, status)
+      VALUES (?, ?, 'withdrawal', ?, ?, ?, 'Pending')
+    `).run(txId, userId, charge.gross, charge.fee, requestedAsset);
 
-    // Deduct balance immediately for pending withdrawal
-    db.prepare('UPDATE users SET balance = balance - ? WHERE id = ?').run(amount, userId);
-    recordActivity(userId, 'Withdrawal requested', `$${Number(amount).toFixed(2)} ${requestedAsset} · ${txId}`);
+    // The full request is held. Ten percent is the fee; the rest is the payout.
+    db.prepare('UPDATE users SET balance = balance - ? WHERE id = ?').run(charge.gross, userId);
+    recordActivity(userId, 'Withdrawal requested', `$${charge.gross.toFixed(2)} ${requestedAsset} · fee $${charge.fee.toFixed(2)} · ${txId}`);
 
     const emailHtml = `
       <h2>Withdrawal notice</h2>
       <p>Hello ${escapeHtml(user.fullName || 'there')},</p>
-      <p>Your withdrawal request <strong>${escapeHtml(txId)}</strong> for <strong>$${escapeHtml(formattedAmount)}</strong> in ${escapeHtml(requestedAsset)} has been received and is pending review.${destination ? ` Destination: ${escapeHtml(destination)}.` : ''}</p>
+      <p>Your withdrawal request <strong>${escapeHtml(txId)}</strong> in ${escapeHtml(requestedAsset)} has been received and is pending review.${destination ? ` Destination: ${escapeHtml(destination)}.` : ''}</p>
+      <p>Requested amount: <strong>$${escapeHtml(moneyText(charge.gross))}</strong></p>
+      <p>Withdrawal fee (10%): <strong>$${escapeHtml(moneyText(charge.fee))}</strong></p>
+      <p>Amount to be sent: <strong>$${escapeHtml(moneyText(charge.net))}</strong></p>
       <h3>WITHDRAWAL NOTICE</h3>
       <p>All withdrawal requests are processed exclusively after the trading session has officially ended.</p>
-      <h3>SERVICE FEE + VAT</h3>
-      <p>A 10% service fee, plus applicable VAT, will be charged on the net profits earned from trading. This fee covers trade execution, account management, and professional support services.</p>
+      <p>The 10% withdrawal fee is taken from the requested amount. It covers trade execution, account management, and professional support services.</p>
     `;
     const noticeSent = await sendEmail(user.email, 'Withdrawal notice — Nexus Edge', emailHtml);
     if (!noticeSent) console.error(`Withdrawal notice for ${txId} was not sent to ${user.email}`);
@@ -308,6 +312,9 @@ router.post('/withdraw', authenticateToken, async (req: any, res) => {
         : 'Withdrawal request submitted successfully. The notice email could not be sent.',
       txId,
       noticeSent,
+      amount: charge.gross,
+      fee: charge.fee,
+      payout: charge.net,
     });
   } catch (error) {
     console.error('Withdrawal error:', error);

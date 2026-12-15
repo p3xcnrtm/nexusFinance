@@ -36,7 +36,7 @@ const questions = [
   ['Can I monitor my investments?', 'The dashboard shows portfolio and investment activity for the features and records on your account.'],
   ['Are investment returns guaranteed?', 'No. Investment values and outcomes may fluctuate, and you may receive less than the capital you committed. Read the terms and the risk disclosure before you confirm an investment.'],
   ['How do I fund my account?', 'Open Funding in the account, choose a supported cryptocurrency and network, and send the amount shown. The request remains pending until it is confirmed. Processing conditions are shown before you submit.'],
-  ['How do withdrawals work?', 'A withdrawal is requested from the account. It is subject to verification, review, and the applicable terms. The amount is held until the request is approved or returned.'],
+  ['How do withdrawals work?', 'A withdrawal is requested from the account. A 10% fee is taken from the requested amount, and the remainder is what is sent after review. The full request is held until it is approved or returned.'],
   ['How can I contact Nexus Edge?', 'Write through the form on this page, or email info@NexusEdgeFinance.com.'],
   ['Is Nexus Edge suitable for new investors?', 'The account is designed to be understandable. You should still read the investment information, the risks, and the terms before participating.'],
 ];

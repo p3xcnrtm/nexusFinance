@@ -151,6 +151,10 @@ try {
   db.exec("ALTER TABLE users ADD COLUMN profit REAL DEFAULT 0;");
 } catch (e) {}
 
+try {
+  db.exec("ALTER TABLE transactions ADD COLUMN fee REAL DEFAULT 0;");
+} catch (e) {}
+
 for (const column of ['legalName TEXT', 'dateOfBirth TEXT', 'address TEXT']) {
   try {
     db.exec(`ALTER TABLE kyc_documents ADD COLUMN ${column};`);
