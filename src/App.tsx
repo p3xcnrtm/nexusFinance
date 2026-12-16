@@ -14,6 +14,7 @@ import Plans from './pages/dashboard/Plans';
 import Referral from './pages/dashboard/Referral';
 import KYC from './pages/dashboard/KYC';
 import Support from './pages/dashboard/Support';
+import AnnouncementsPage from './pages/dashboard/Announcements';
 
 // Legal Pages
 import PrivacyPolicy from './pages/legal/PrivacyPolicy';
@@ -96,6 +97,7 @@ export default function App() {
             <Route path="plans" element={<Plans />} />
             <Route path="referral" element={<Referral />} />
             <Route path="kyc" element={<KYC />} />
+            <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="support" element={<Support />} />
           </Route>
 

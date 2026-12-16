@@ -13,25 +13,22 @@ export default function Overview() {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [announcements, setAnnouncements] = useState<Array<{ id: number; title: string; message: string; createdAt: string }>>([]);
 
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
       try {
-        const [dashRes, portfolioRes, txRes, noteRes] = await Promise.all([
+        const [dashRes, portfolioRes, txRes] = await Promise.all([
           fetch('/api/user/dashboard', { cache: 'no-store' }),
           fetch('/api/user/portfolio', { cache: 'no-store' }),
           fetch('/api/user/transactions', { cache: 'no-store' }),
-          fetch('/api/user/announcements', { cache: 'no-store' }),
         ]);
         if (cancelled) return;
         if (dashRes.ok) setDashboardData(await dashRes.json());
         else setError('Account figures could not be loaded.');
         if (portfolioRes.ok) setPortfolio(await portfolioRes.json());
         if (txRes.ok) setTransactions(await txRes.json());
-        if (noteRes.ok) setAnnouncements(await noteRes.json());
       } catch (err) {
         console.error('Failed to fetch dashboard data:', err);
         if (!cancelled) setError('Account figures could not be loaded.');
@@ -87,19 +84,6 @@ export default function Overview() {
       />
 
       {error && <Alert tone="error">{error}</Alert>}
-
-      {announcements.length > 0 && (
-        <section className="panel space-y-4 p-5">
-          <h2 className="text-lg">Announcements</h2>
-          {announcements.map((item) => (
-            <article key={item.id}>
-              <h3 className="font-medium text-white">{item.title}</h3>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-slate-400">{item.message}</p>
-              <p className="mt-1 text-xs text-slate-500">{new Date(item.createdAt).toLocaleString()}</p>
-            </article>
-          ))}
-        </section>
-      )}
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Available capital" value={`$${money(dashboardData?.balance)}`} hint="Confirmed and available" />
