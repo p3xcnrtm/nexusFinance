@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -10,7 +10,13 @@ export default function AdminLogin() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { user, loading, login } = useAuth();
+
+  useEffect(() => {
+    if (!loading && user?.role === 'admin') {
+      navigate('/admin/dashboard', { replace: true });
+    }
+  }, [loading, user, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +42,7 @@ export default function AdminLogin() {
 
       login(data.user);
       localStorage.setItem('isAdminAuthenticated', 'true');
-      navigate('/admin/dashboard');
+      navigate('/admin/dashboard', { replace: true });
     } catch (err: any) {
       setError(err.message);
     } finally {

@@ -23,8 +23,8 @@ const menuItems = [
   { name: 'Withdrawals', icon: ArrowUpRight, path: '/admin/withdrawals' },
   { name: 'Verification', icon: ShieldCheck, path: '/admin/kyc' },
   { name: 'Support', icon: MessageSquare, path: '/admin/support' },
-  { name: 'Announcements', icon: Bell, path: '/admin/announcements' },
   { name: 'Logs', icon: FileText, path: '/admin/logs' },
+  { name: 'Announcements', icon: Bell, path: '/admin/announcements' },
   { name: 'Settings', icon: Settings, path: '/admin/settings' },
 ];
 
@@ -46,10 +46,16 @@ export default function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (location.pathname === '/admin' || location.pathname === '/admin/') {
+      navigate('/admin/dashboard', { replace: true });
+    }
+  }, [location.pathname, navigate]);
+
   const handleLogout = async () => {
     localStorage.removeItem('isAdminAuthenticated');
     await fetch('/api/auth/logout', { method: 'POST' });
-    navigate('/admin/login');
+    window.location.assign('/admin/login');
   };
 
   return (
@@ -80,7 +86,9 @@ export default function AdminLayout() {
         </div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Administration">
           {menuItems.map((item) => {
-            const isActive = location.pathname === item.path;
+            const isActive = item.path === '/admin/dashboard'
+              ? location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
+              : location.pathname === item.path;
             return (
               <Link
                 key={item.path}

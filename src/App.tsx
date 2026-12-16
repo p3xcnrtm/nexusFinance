@@ -105,15 +105,14 @@ export default function App() {
               <AdminLayout />
             </AdminProtectedRoute>
           }>
-            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route index element={<AdminDashboard />} />
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="users" element={<UserManagement />} />
             <Route path="deposits" element={<Deposits />} />
             <Route path="withdrawals" element={<Withdrawals />} />
             <Route path="kyc" element={<KYCVerification />} />
-            <Route path="announcements" element={<Announcements />} />
             <Route path="support" element={<SupportTickets />} />
-            {/* Placeholders for other admin routes */}
+            <Route path="announcements" element={<Announcements />} />
             <Route path="logs" element={<AdminLogs />} />
             <Route path="settings" element={<div className="text-white p-8">Admin Settings (Coming Soon)</div>} />
           </Route>

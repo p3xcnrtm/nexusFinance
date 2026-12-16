@@ -46,9 +46,9 @@ export default function Login() {
 
       if (data.user.role === 'admin') {
         localStorage.setItem('isAdminAuthenticated', 'true');
-        navigate('/admin/dashboard');
+        navigate('/admin/dashboard', { replace: true });
       } else {
-        navigate('/dashboard');
+        navigate('/dashboard', { replace: true });
       }
     } catch (err: any) {
       const message = err?.message === 'Load failed' || err?.message === 'Failed to fetch'
@@ -82,9 +82,9 @@ export default function Login() {
 
       if (data.user.role === 'admin') {
         localStorage.setItem('isAdminAuthenticated', 'true');
-        navigate('/admin/dashboard');
+        navigate('/admin/dashboard', { replace: true });
       } else {
-        navigate('/dashboard');
+        navigate('/dashboard', { replace: true });
       }
     } catch (err: any) {
       setError(err.message);
