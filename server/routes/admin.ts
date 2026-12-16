@@ -414,6 +414,32 @@ router.post('/announcements', authenticateToken, isAdmin, async (req: any, res) 
   }
 });
 
+const deleteAnnouncement = db.transaction((id: number) => {
+  const row = db.prepare('SELECT id, title FROM announcements WHERE id = ?').get(id) as { id: number; title: string } | undefined;
+  if (!row) return null;
+  db.prepare('DELETE FROM announcement_recipients WHERE announcementId = ?').run(id);
+  db.prepare('DELETE FROM announcements WHERE id = ?').run(id);
+  return row;
+});
+
+router.delete('/announcements/:id', authenticateToken, isAdmin, (req: any, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Unknown announcement.' });
+    }
+    const removed = deleteAnnouncement(id);
+    if (!removed) {
+      return res.status(404).json({ error: 'Announcement not found.' });
+    }
+    recordActivity(req.user.id, 'Announcement deleted', removed.title);
+    res.json({ message: 'Announcement deleted', id: removed.id });
+  } catch (error) {
+    console.error('Delete announcement failed:', error);
+    res.status(500).json({ error: 'Failed to delete announcement' });
+  }
+});
+
 // Get all tickets
 router.get('/tickets', authenticateToken, isAdmin, (req: any, res) => {
   try {

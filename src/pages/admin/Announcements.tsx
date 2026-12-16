@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Send, Bell, CheckCircle } from 'lucide-react';
+import { Send, Bell, CheckCircle, Trash2 } from 'lucide-react';
 
 export default function Announcements() {
   const [title, setTitle] = useState('');
@@ -9,6 +9,7 @@ export default function Announcements() {
   const [isSent, setIsSent] = useState('');
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [error, setError] = useState('');
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   useEffect(() => {
     fetchAnnouncements();
@@ -50,6 +51,26 @@ export default function Announcements() {
       }
     } catch (err: any) {
       setError(err.message);
+    }
+  };
+
+  const handleDelete = async (id: number, announcementTitle: string) => {
+    if (!window.confirm(`Delete “${announcementTitle}”? It will no longer appear for clients.`)) return;
+    setError('');
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/admin/announcements/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setAnnouncements((rows) => rows.filter((row) => row.id !== id));
+        setIsSent('Announcement deleted.');
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setError(errData.error || 'Failed to delete announcement');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete announcement');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -137,14 +158,25 @@ export default function Announcements() {
         <div className="space-y-4">
           {announcements.length === 0 ? (
             <p className="text-slate-400 text-sm">No announcements sent yet.</p>
-          ) : announcements.map((item, i) => (
-            <div key={i} className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/5 hover:bg-white/10 transition-colors">
-              <div>
+          ) : announcements.map((item) => (
+            <div key={item.id} className="flex items-start justify-between gap-4 p-4 bg-white/5 rounded-lg border border-white/5 hover:bg-white/10 transition-colors">
+              <div className="min-w-0">
                 <p className="text-white font-medium">{item.title}</p>
                 <p className="mt-1 text-sm text-slate-300">{item.message}</p>
                 <p className="text-xs text-slate-400">Sent to {item.recipients ?? 0} accounts · {item.target} · {new Date(item.createdAt).toLocaleString()}</p>
               </div>
-              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded uppercase tracking-wider">{item.status}</span>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded uppercase tracking-wider">{item.status}</span>
+                <button
+                  type="button"
+                  title={`Delete ${item.title}`}
+                  disabled={deletingId === item.id}
+                  onClick={() => handleDelete(item.id, item.title)}
+                  className="rounded-lg border border-red-500/30 p-2 text-red-400 transition-colors hover:bg-red-500/10 disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
